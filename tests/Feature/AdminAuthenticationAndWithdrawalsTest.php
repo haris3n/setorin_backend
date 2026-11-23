@@ -41,6 +41,32 @@ class AdminAuthenticationAndWithdrawalsTest extends TestCase
         $this->get(route('filament.admin.pages.dashboard'))->assertOk();
     }
 
+    public function test_guests_are_sent_to_the_welcome_login_before_accessing_the_admin_panel(): void
+    {
+        $this->get(route('filament.admin.pages.dashboard'))
+            ->assertRedirect(route('login'));
+
+        $this->get(route('login'))
+            ->assertRedirect('/');
+
+        $this->get('/admin/login')->assertNotFound();
+    }
+
+    public function test_admin_logout_returns_to_the_welcome_login_page(): void
+    {
+        $admin = $this->createUser('admin');
+
+        $this->actingAs($admin, 'web')
+            ->post(route('filament.admin.auth.logout'))
+            ->assertRedirect('/');
+
+        $this->assertGuest('web');
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSeeText('Login Administrator');
+    }
+
     public function test_non_admin_cannot_login_to_the_admin_panel(): void
     {
         $nasabah = $this->createUser('nasabah');

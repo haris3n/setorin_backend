@@ -2,8 +2,8 @@
 
 namespace App\Providers\Filament;
 
+use App\Http\Middleware\AuthenticateAdminThroughWelcome;
 use App\Models\TransaksiPenyetoran;
-use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Panel;
@@ -26,7 +26,7 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('admin')
-            ->login()
+            ->login(null)
             ->authGuard('web')
             ->darkMode(false)
             ->colors([
@@ -63,7 +63,7 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::SIDEBAR_NAV_END, function () {
                 // Asumsi: 1 kg sampah didaur ulang ≈ 0,5 kg CO2e dihindari. Ganti sesuai data kamu.
                 $kg = Cache::remember(
-                    'sidebar-co2-' . now()->format('Ym'),
+                    'sidebar-co2-'.now()->format('Ym'),
                     300,
                     fn () => (float) TransaksiPenyetoran::whereMonth('created_at', now()->month)
                         ->whereYear('created_at', now()->year)
@@ -71,8 +71,8 @@ class AdminPanelProvider extends PanelProvider
                 );
 
                 $co2 = $kg >= 1000
-                    ? number_format($kg / 1000, 1, ',', '.') . ' ton'
-                    : number_format($kg, 0, ',', '.') . ' kg';
+                    ? number_format($kg / 1000, 1, ',', '.').' ton'
+                    : number_format($kg, 0, ',', '.').' kg';
 
                 return view('filament.admin.sidebar-impact', ['co2' => $co2]);
             })
@@ -88,7 +88,7 @@ class AdminPanelProvider extends PanelProvider
                 DispatchServingFilamentEvent::class,
             ])
             ->authMiddleware([
-                Authenticate::class,
+                AuthenticateAdminThroughWelcome::class,
             ]);
     }
 }

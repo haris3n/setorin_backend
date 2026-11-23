@@ -2,8 +2,10 @@
 
 namespace App\Providers;
 
+use App\Http\Responses\FilamentLogoutResponse;
 use App\Models\TransaksiPenyetoran;
 use App\Observers\TransaksiPenyetoranObserver;
+use Filament\Http\Responses\Auth\Contracts\LogoutResponse;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -16,7 +18,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(LogoutResponse::class, FilamentLogoutResponse::class);
     }
 
     /**

@@ -46,14 +46,11 @@
 
         <!-- Logo Atas -->
         <div class="relative z-10 flex items-center justify-between">
-            <a href="{{ url('/') }}" class="flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-xl bg-[#143826] flex items-center justify-center text-emerald-300 shadow-sm">
-                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                        <path d="M17 8C8 10 5.9 16.17 3.82 21.34l1.89.66.95-2.3c.48.17.98.3 1.34.3C19 20 22 3 22 3c-1 2-8 2.25-13 3.25S2 11.5 2 13.5s1.75 3.75 1.75 3.75C7 8 17 8 17 8Z"/>
-                    </svg>
-                </div>
-                <span class="text-xl font-extrabold tracking-tight text-slate-800">
-                    Setor<span class="text-[#1D4732]">.in</span>
+            <a href="{{ url('/') }}" class="flex items-center gap-3">
+                <img src="{{ asset('images/logo.png') }}" alt="Logo Rumah Hijau" class="h-10 w-10 object-contain">
+                <span class="flex flex-col">
+                    <span class="text-lg font-extrabold leading-tight text-slate-800">Rumah Hijau</span>
+                    <span class="text-[9px] font-bold tracking-wider text-slate-500">BANK SAMPAH DIGITAL</span>
                 </span>
             </a>
             <span class="text-xs font-semibold text-slate-400">Dinas Lingkungan Hidup</span>
@@ -165,21 +162,12 @@
         </div>
 
         <!-- Header Ringkas Khusus Layar Mobile -->
-        <div class="flex md:hidden items-center justify-center gap-2 mb-6 relative z-10 text-white">
-            <div class="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-300">
-                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                    <path d="M17 8C8 10 5.9 16.17 3.82 21.34l1.89.66.95-2.3c.48.17.98.3 1.34.3C19 20 22 3 22 3c-1 2-8 2.25-13 3.25S2 11.5 2 13.5s1.75 3.75 1.75 3.75C7 8 17 8 17 8Z"/>
-                </svg>
-            </div>
-            <span class="text-xl font-extrabold tracking-tight text-slate-800">
-                Setor<span class="text-[#1D4732]">.in</span>
+        <div class="flex md:hidden items-center justify-center gap-3 mb-6 relative z-10 text-white">
+            <img src="{{ asset('images/logo.png') }}" alt="Logo Rumah Hijau" class="h-10 w-10 rounded bg-white object-contain">
+            <span class="flex flex-col">
+                <span class="text-lg font-extrabold leading-tight">Rumah Hijau</span>
+                <span class="text-[9px] font-bold tracking-wider text-emerald-100">BANK SAMPAH DIGITAL</span>
             </span>
-        </a>
-        <span class="text-xs font-semibold text-slate-400">Rumah Hijau</span>
-    </div>
-
-    <!-- Konten Quotes di Tengah -->
-            <span class="text-lg font-extrabold tracking-tight">Setor<span class="text-emerald-300">.in</span></span>
         </div>
 
         <!-- Kartu Login Glassmorphism Tunggal -->
