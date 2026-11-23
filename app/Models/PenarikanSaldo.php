@@ -27,6 +27,7 @@ class PenarikanSaldo extends Model
         'no_rekening',
         'tgl_penarikan',
         'status',
+        'alasan_penolakan',
     ];
 
     // --- Relationships ---

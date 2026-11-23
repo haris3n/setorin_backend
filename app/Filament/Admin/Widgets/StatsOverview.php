@@ -3,7 +3,6 @@
 namespace App\Filament\Admin\Widgets;
 
 use App\Filament\Admin\Resources\PenarikanSaldoResource;
-use App\Models\BankSampah;
 use App\Models\PenarikanSaldo;
 use App\Models\TransaksiPenyetoran;
 use App\Models\User;
@@ -18,7 +17,7 @@ class StatsOverview extends BaseWidget
 
     protected function getColumns(): int
     {
-        return 5;
+        return 4;
     }
 
     protected function getStats(): array
@@ -31,8 +30,6 @@ class StatsOverview extends BaseWidget
         $nasabahBaruIni = User::where('role', 'nasabah')->whereBetween('created_at', $bulanIni)->count();
         $nasabahBaruLalu = User::where('role', 'nasabah')->whereBetween('created_at', $bulanLalu)->count();
         $trendNasabah = Format::trend($nasabahBaruIni, $nasabahBaruLalu);
-
-        $bankAktif = BankSampah::where('status', 'aktif')->count();
 
         $trx = fn (array $r) => TransaksiPenyetoran::whereBetween('created_at', $r);
         $selesai = fn (array $r) => $trx($r)->where('status', 'selesai');
@@ -53,11 +50,6 @@ class StatsOverview extends BaseWidget
                 ->description($trendNasabah ? ($trendNasabah['up'] ? "↗ +{$trendNasabah['label']}" : "↘ -{$trendNasabah['label']}") : 'Pengguna aktif')
                 ->descriptionIcon($trendNasabah ? ($trendNasabah['up'] ? 'heroicon-m-arrow-trending-up' : 'heroicon-m-arrow-trending-down') : 'heroicon-m-user-group')
                 ->color($trendNasabah ? ($trendNasabah['up'] ? 'success' : 'danger') : 'success'),
-
-            Stat::make('Bank Sampah Aktif', number_format($bankAktif, 0, ',', '.'))
-                ->description('Unit aktif')
-                ->descriptionIcon('heroicon-m-building-office-2')
-                ->color('info'),
 
             Stat::make('Transaksi Bulan Ini', number_format($trxBulanIni, 0, ',', '.'))
                 ->description($trendTrx ? ($trendTrx['up'] ? "↗ +{$trendTrx['label']}" : "↘ -{$trendTrx['label']}") : 'Total setoran')

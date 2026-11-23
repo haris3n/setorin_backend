@@ -5,8 +5,6 @@ namespace App\Filament\Admin\Resources;
 use App\Filament\Admin\Resources\TransaksiPenyetoranResource\Exporters\TransaksiExporter;
 use App\Filament\Admin\Resources\TransaksiPenyetoranResource\Pages;
 use App\Models\TransaksiPenyetoran;
-use Filament\Actions\Exports\ExportAction;
-use Filament\Actions\Exports\Models\Export;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
@@ -15,13 +13,21 @@ use Filament\Tables\Table;
 class TransaksiPenyetoranResource extends Resource
 {
     protected static ?string $model = TransaksiPenyetoran::class;
+
     protected static ?string $pluralModelLabel = 'Transaksi Penyetoran';
+
     protected static ?string $navigationIcon = 'heroicon-o-arrow-trending-up';
+
     protected static ?string $navigationLabel = 'Transaksi';
+
     protected static ?string $navigationGroup = 'Laporan';
+
     protected static ?int $navigationSort = 1;
 
-    public static function form(Form $form): Form { return $form->schema([]); }
+    public static function form(Form $form): Form
+    {
+        return $form->schema([]);
+    }
 
     public static function table(Table $table): Table
     {
@@ -29,10 +35,8 @@ class TransaksiPenyetoranResource extends Resource
             ->columns([
                 Tables\Columns\TextColumn::make('id')->label('#')->sortable(),
                 Tables\Columns\TextColumn::make('nasabah.pengguna.nama')->label('Nasabah')->searchable(),
-                Tables\Columns\TextColumn::make('bankSampah.nama_bank')->label('Bank Sampah'),
                 Tables\Columns\TextColumn::make('petugas.pengguna.nama')->label('Petugas'),
                 Tables\Columns\TextColumn::make('total_berat_kg')->suffix(' kg')->label('Berat'),
-                Tables\Columns\TextColumn::make('total_koin')->suffix(' koin')->label('Koin'),
                 Tables\Columns\TextColumn::make('status')->badge()
                     ->color(fn (string $state): string => match ($state) {
                         'pending' => 'warning', 'diproses' => 'info',
@@ -43,14 +47,42 @@ class TransaksiPenyetoranResource extends Resource
             ->filters([
                 Tables\Filters\SelectFilter::make('status')
                     ->options(['pending' => 'Pending', 'diproses' => 'Diproses', 'selesai' => 'Selesai', 'dibatalkan' => 'Dibatalkan']),
-                Tables\Filters\SelectFilter::make('id_bank_sampah')
-                    ->label('Bank Sampah')->relationship('bankSampah', 'nama_bank'),
             ])
             ->defaultSort('tgl_setor', 'desc')
             ->actions([
                 Tables\Actions\ViewAction::make(),
+                Tables\Actions\Action::make('struk_58mm')
+                    ->label('Struk 58mm')
+                    ->icon('heroicon-o-printer')
+                    ->visible(fn (TransaksiPenyetoran $record): bool => $record->status === 'selesai')
+                    ->url(fn (TransaksiPenyetoran $record): string => route('admin.receipts.deposit.thermal', [
+                        'transaction' => $record,
+                        'width' => 58,
+                    ]))
+                    ->openUrlInNewTab(),
+                Tables\Actions\Action::make('struk_80mm')
+                    ->label('Struk 80mm')
+                    ->icon('heroicon-o-printer')
+                    ->visible(fn (TransaksiPenyetoran $record): bool => $record->status === 'selesai')
+                    ->url(fn (TransaksiPenyetoran $record): string => route('admin.receipts.deposit.thermal', [
+                        'transaction' => $record,
+                        'width' => 80,
+                    ]))
+                    ->openUrlInNewTab(),
+                Tables\Actions\Action::make('nota_pdf')
+                    ->label('Nota Besar (PDF)')
+                    ->icon('heroicon-o-document-arrow-down')
+                    ->visible(fn (TransaksiPenyetoran $record): bool => $record->status === 'selesai')
+                    ->url(fn (TransaksiPenyetoran $record): string => route('admin.receipts.deposit.pdf', [
+                        'transaction' => $record,
+                    ]))
+                    ->openUrlInNewTab(),
             ])
             ->headerActions([
+                Tables\Actions\Action::make('persetujuan_tukar_saldo')
+                    ->label('Persetujuan Tukar Saldo')
+                    ->icon('heroicon-o-banknotes')
+                    ->url(PenarikanSaldoResource::getUrl()),
                 Tables\Actions\ExportAction::make()
                     ->exporter(TransaksiExporter::class)
                     ->label('Export Excel'),
@@ -58,7 +90,11 @@ class TransaksiPenyetoranResource extends Resource
             ->bulkActions([]);
     }
 
-    public static function getRelations(): array { return []; }
+    public static function getRelations(): array
+    {
+        return [];
+    }
+
     public static function getPages(): array
     {
         return ['index' => Pages\ListTransaksiPenyetorans::route('/')];

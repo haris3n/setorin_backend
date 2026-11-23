@@ -14,10 +14,8 @@ class TransaksiExporter extends Exporter
         return [
             ExportColumn::make('id')->label('ID'),
             ExportColumn::make('nasabah.pengguna.nama')->label('Nasabah'),
-            ExportColumn::make('bankSampah.nama_bank')->label('Bank Sampah'),
             ExportColumn::make('petugas.pengguna.nama')->label('Petugas'),
             ExportColumn::make('total_berat_kg')->label('Berat (kg)'),
-            ExportColumn::make('total_koin')->label('Koin'),
             ExportColumn::make('status')->label('Status'),
             ExportColumn::make('tgl_setor')->label('Tanggal'),
             ExportColumn::make('catatan')->label('Catatan'),

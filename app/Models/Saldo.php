@@ -23,6 +23,7 @@ class Saldo extends Model
     protected $fillable = [
         'id_pengguna',
         'jumlah_saldo',
+        'jumlah_saldo_ditahan',
         'tgl_update',
     ];
 
