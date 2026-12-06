@@ -21,9 +21,9 @@ class JadwalController extends Controller
             return response()->json(['status' => false, 'message' => 'Petugas tidak terdaftar.'], 403);
         }
 
-        // Mengurutkan hari secara logis (Senin - Minggu) menggunakan MySQL FIELD
+        // Mengurutkan hari secara logis (Senin - Minggu) lintas database (MySQL & PostgreSQL)
         $jadwal = JadwalOperasional::where('id_bank_sampah', $petugas->id_bank_sampah)
-            ->orderByRaw("FIELD(hari, 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu')")
+            ->orderByRaw("CASE hari WHEN 'Senin' THEN 1 WHEN 'Selasa' THEN 2 WHEN 'Rabu' THEN 3 WHEN 'Kamis' THEN 4 WHEN 'Jumat' THEN 5 WHEN 'Sabtu' THEN 6 WHEN 'Minggu' THEN 7 ELSE 8 END")
             ->get();
 
         return response()->json([
@@ -76,13 +76,13 @@ class JadwalController extends Controller
         $laporanHarian = TransaksiPenyetoran::where('id_bank_sampah', $petugas->id_bank_sampah)
             ->where('status', 'selesai')
             ->selectRaw('
-                DATE(created_at) as tanggal, 
+                CAST(created_at AS DATE) as tanggal, 
                 COUNT(*) as jumlah_transaksi, 
                 SUM(total_berat_kg) as total_berat, 
                 SUM(total_koin) as total_koin
             ')
-            ->groupBy('tanggal')
-            ->orderByDesc('tanggal')
+            ->groupByRaw('CAST(created_at AS DATE)')
+            ->orderByRaw('CAST(created_at AS DATE) DESC')
             ->paginate(30);
 
         return response()->json([

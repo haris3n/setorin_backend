@@ -51,10 +51,10 @@ class TransaksiChart extends ChartWidget
         $berat = $this->mode() === 'berat';
 
         $perHari = TransaksiPenyetoran::query()
-            ->selectRaw('DATE(created_at) as tgl, COUNT(*) as jml, SUM(total_berat_kg) as berat')
+            ->selectRaw('CAST(created_at AS DATE) as tgl, COUNT(*) as jml, SUM(total_berat_kg) as berat')
             ->where('created_at', '>=', now()->subDays($days - 1)->startOfDay())
             ->when($berat, fn ($q) => $q->where('status', 'selesai'))
-            ->groupBy('tgl')
+            ->groupByRaw('CAST(created_at AS DATE)')
             ->get()
             ->keyBy('tgl');
 
