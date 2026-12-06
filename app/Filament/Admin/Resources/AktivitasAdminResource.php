@@ -26,7 +26,26 @@ class AktivitasAdminResource extends Resource
 
     public static function form(Form $form): Form
     {
-        return $form->schema([]);
+        return $form->schema([
+            Forms\Components\Section::make('Detail Aktivitas Admin')->schema([
+                Forms\Components\DateTimePicker::make('created_at')
+                    ->label('Waktu')
+                    ->disabled(),
+                Forms\Components\Placeholder::make('admin_nama')
+                    ->label('Admin')
+                    ->content(fn ($record) => $record?->pengguna?->nama ?? '-'),
+                Forms\Components\TextInput::make('jenis_aktivitas')
+                    ->label('Jenis Aktivitas')
+                    ->disabled(),
+                Forms\Components\TextInput::make('modul')
+                    ->label('Modul')
+                    ->disabled(),
+                Forms\Components\Textarea::make('deskripsi')
+                    ->label('Deskripsi')
+                    ->columnSpanFull()
+                    ->disabled(),
+            ])->columns(2),
+        ]);
     }
 
     public static function table(Table $table): Table
@@ -43,15 +62,17 @@ class AktivitasAdminResource extends Resource
                     ->label('Admin')
                     ->searchable(),
 
-                Tables\Columns\BadgeColumn::make('jenis_aktivitas')
+                Tables\Columns\TextColumn::make('jenis_aktivitas')
                     ->label('Aktivitas')
-                    ->colors([
-                        'success' => 'create',
-                        'warning' => 'update',
-                        'danger' => 'delete',
-                        'info' => 'login',
-                        'primary' => 'export',
-                    ]),
+                    ->badge()
+                    ->color(fn (string $state): string => match ($state) {
+                        'create' => 'success',
+                        'update' => 'warning',
+                        'delete' => 'danger',
+                        'login' => 'info',
+                        'export' => 'primary',
+                        default => 'gray',
+                    }),
 
                 Tables\Columns\TextColumn::make('modul')
                     ->label('Modul')

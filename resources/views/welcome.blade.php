@@ -6,11 +6,7 @@
     <title>Login Admin — Setor.in | Bank Sampah Rumah Hijau</title>
 
     <!-- Favicons -->
-    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
-    <link rel="icon" type="image/png" sizes="96x96" href="{{ asset('favicon-96x96.png') }}">
     <link rel="shortcut icon" href="{{ asset('favicon.ico') }}">
-    <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('apple-touch-icon.png') }}">
-    <link rel="manifest" href="{{ asset('site.webmanifest') }}">
     <meta name="theme-color" content="#143826">
 
     <!-- Google Fonts: Plus Jakarta Sans -->
@@ -37,258 +33,12 @@
                 }
             }
         }
-<<<<<<< HEAD
-
-        .portal-card {
-            background: #f9fdecff;
-            border: 1px solid var(--slate-200);
-            border-radius: 16px;
-            padding: 28px;
-            display: flex;
-            flex-direction: column;
-            box-shadow: 0 2px 12px rgba(0, 0, 0, .05);
-            transition: transform .2s ease, box-shadow .2s ease;
-        }
-
-        .portal-card:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 8px 28px rgba(0, 0, 0, .1);
-        }
-
-        .portal-card-icon {
-            width: 52px;
-            height: 52px;
-            border-radius: 14px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin-bottom: 18px;
-            flex-shrink: 0;
-        }
-
-        .portal-card-icon svg {
-            width: 26px;
-            height: 26px;
-        }
-
-        .portal-card-icon--admin {
-            background: var(--green-100);
-            color: var(--green-700);
-        }
-
-        .portal-card-icon--petugas {
-            background: #e0f2fe;
-            color: #0369a1;
-        }
-
-        .portal-card h2 {
-            font-size: 1.25rem;
-            font-weight: 700;
-            color: var(--slate-900);
-            margin-bottom: 8px;
-        }
-
-        .portal-card p {
-            font-size: 0.875rem;
-            color: var(--slate-500);
-            flex: 1;
-            margin-bottom: 18px;
-        }
-
-        .portal-tag {
-            display: inline-block;
-            font-size: 0.6875rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.04em;
-            padding: 4px 10px;
-            border-radius: 6px;
-            margin-bottom: 20px;
-            width: fit-content;
-        }
-
-        .portal-tag--admin {
-            background: var(--amber-100);
-            color: var(--amber-800);
-            border: 1px solid #fcd34d;
-        }
-
-        .portal-tag--petugas {
-            background: var(--green-100);
-            color: var(--green-800);
-            border: 1px solid var(--green-200);
-        }
-
-        .btn {
-            display: block;
-            width: 100%;
-            text-align: center;
-            font-size: 0.875rem;
-            font-weight: 600;
-            padding: 13px 20px;
-            border-radius: 10px;
-            text-decoration: none;
-            transition: background .15s, color .15s, border-color .15s;
-        }
-
-        .btn-primary {
-            background: var(--green-600);
-            color: #fff;
-        }
-
-        .btn-primary:hover {
-            background: var(--green-700);
-        }
-
-        .btn-outline {
-            background: #fff;
-            color: var(--green-700);
-            border: 2px solid var(--green-600);
-        }
-
-        .btn-outline:hover {
-            background: var(--green-50);
-        }
-
-        /* ── Info strip ── */
-        .info-strip {
-            background: #fff;
-            border-top: 1px solid var(--slate-200);
-            border-bottom: 1px solid var(--slate-200);
-        }
-
-        .info-strip-inner {
-            max-width: 1100px;
-            margin: 0 auto;
-            padding: 28px 24px;
-            display: grid;
-            grid-template-columns: 1fr;
-            gap: 24px;
-            text-align: center;
-        }
-
-        @media (min-width: 768px) {
-            .info-strip-inner {
-                grid-template-columns: repeat(3, 1fr);
-                gap: 0;
-            }
-
-            .info-item+.info-item {
-                border-left: 1px solid var(--slate-200);
-            }
-        }
-
-        .info-item-icon {
-            width: 40px;
-            height: 40px;
-            margin: 0 auto 10px;
-            background: var(--green-100);
-            border-radius: 10px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: var(--green-700);
-        }
-
-        .info-item-icon svg {
-            width: 20px;
-            height: 20px;
-        }
-
-        .info-item h3 {
-            font-size: 0.875rem;
-            font-weight: 700;
-            color: var(--slate-800);
-            margin-bottom: 4px;
-        }
-
-        .info-item p {
-            font-size: 0.8125rem;
-            color: var(--slate-500);
-        }
-
-        /* ── Footer ── */
-        .footer {
-            background: var(--slate-900);
-            color: var(--slate-400);
-            margin-top: auto;
-        }
-
-        .footer-inner {
-            max-width: 1100px;
-            margin: 0 auto;
-            padding: 24px;
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-            font-size: 0.8125rem;
-        }
-
-        @media (min-width: 640px) {
-            .footer-inner {
-                flex-direction: row;
-                justify-content: space-between;
-                align-items: center;
-            }
-        }
-
-        .footer-brand {
-            color: #fff;
-            font-weight: 700;
-            font-size: 0.9375rem;
-        }
-
-        .footer-brand span {
-            color: var(--green-500);
-        }
-
-        .footer-credit {
-            text-align: left;
-        }
-
-        @media (min-width: 640px) {
-            .footer-credit {
-                text-align: right;
-            }
-        }
-
-        /* ── Animations ── */
-        @keyframes fadeUp {
-            from {
-                opacity: 0;
-                transform: translateY(16px);
-            }
-
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
-        .anim {
-            animation: fadeUp .45s ease-out both;
-        }
-
-        .anim-d1 {
-            animation-delay: .08s;
-        }
-
-        .anim-d2 {
-            animation-delay: .16s;
-        }
-
-        .anim-d3 {
-            animation-delay: .24s;
-        }
-    </style>
-=======
     </script>
->>>>>>> a4717a66a423a29f95106c02749914b7d190f680
 </head>
-<body class="min-h-screen md:h-screen md:overflow-hidden bg-[#143826] text-slate-800 antialiased flex flex-col md:flex-row">
+<body class="min-h-screen bg-[#143826] text-slate-800 antialiased flex flex-col md:flex-row">
 
     <!-- SISI KIRI (38% di Desktop): Putih Bersih, Logo, Quotes Rumah Hijau & Tanaman Pot -->
-    <aside class="hidden md:flex md:w-[38%] h-screen bg-white flex-col justify-between relative overflow-hidden px-10 lg:px-14 pt-10 pb-0 shrink-0">
+    <aside class="hidden md:flex md:w-[38%] md:sticky md:top-0 md:h-screen bg-white flex-col justify-between relative overflow-hidden px-10 lg:px-14 pt-10 pb-0 shrink-0">
 
         <!-- Logo Atas -->
         <div class="relative z-10 flex items-center justify-between">
@@ -351,7 +101,7 @@
     </aside>
 
     <!-- SISI KANAN (62% di Desktop): Background Hijau Tua + Sulur Daun + Satu Kartu Login Admin -->
-    <main class="w-full md:w-[62%] min-h-screen md:h-screen bg-[#143826] flex flex-col items-center justify-center p-6 sm:p-10 relative overflow-hidden">
+    <main class="w-full md:w-[62%] min-h-screen bg-[#143826] flex flex-col items-center justify-center p-6 sm:p-10 md:pb-14 relative overflow-hidden">
 
         <!-- Dekorasi Sulur Dedaunan Hijau di Sisi Kanan -->
         <div class="pointer-events-none absolute -top-6 right-0 sm:right-4 w-64 sm:w-80 h-full opacity-90 select-none">

@@ -20,9 +20,8 @@
     /* ALL SIDEBAR TEXT & ICONS -> PURE CRISP WHITE */
     .fi-sidebar-nav .fi-sidebar-item-button,
     .fi-sidebar-nav .fi-sidebar-item-label,
-    .fi-sidebar-nav .fi-sidebar-item-button span,
-    .fi-sidebar-nav a,
-    .fi-sidebar-nav li span {
+    .fi-sidebar-nav .fi-sidebar-item-button > span,
+    .fi-sidebar-nav a {
         color: #ffffff !important;
         font-weight: 600 !important;
         font-size: 0.875rem !important;
@@ -167,11 +166,11 @@
 
     /* 6. STATS OVERVIEW CARDS: PERSEGI (SQUARE-LIKE), SEJAJAR, TIDAK MAKAN TEMPAT */
     @media (min-width: 1024px) {
-        /* Susun 5 kartu sejajar dalam 1 baris */
+        /* Susun 4 kartu sejajar dalam 1 baris */
         .fi-wi-stats-overview-stats-ctn,
         .fi-wi-stats-overview > div {
             display: grid !important;
-            grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+            grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
             gap: 1rem !important;
         }
     }
@@ -183,7 +182,6 @@
         box-shadow: 0 2px 8px -2px rgba(0, 0, 0, 0.04) !important;
         padding: 1.15rem 1.25rem !important;
         min-height: 125px !important;
-        max-height: 145px !important;
         display: flex !important;
         flex-direction: column !important;
         justify-content: space-between !important;

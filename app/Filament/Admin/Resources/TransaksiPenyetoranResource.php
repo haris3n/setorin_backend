@@ -5,6 +5,7 @@ namespace App\Filament\Admin\Resources;
 use App\Filament\Admin\Resources\TransaksiPenyetoranResource\Exporters\TransaksiExporter;
 use App\Filament\Admin\Resources\TransaksiPenyetoranResource\Pages;
 use App\Models\TransaksiPenyetoran;
+use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
@@ -26,7 +27,35 @@ class TransaksiPenyetoranResource extends Resource
 
     public static function form(Form $form): Form
     {
-        return $form->schema([]);
+        return $form->schema([
+            Forms\Components\Section::make('Detail Transaksi Penyetoran')->schema([
+                Forms\Components\TextInput::make('id')
+                    ->label('ID Transaksi')
+                    ->formatStateUsing(fn ($record) => $record ? sprintf('TRX-%s-%04d', $record->created_at?->format('Y') ?? now()->format('Y'), $record->id) : '-')
+                    ->disabled(),
+                Forms\Components\TextInput::make('status')
+                    ->label('Status')
+                    ->formatStateUsing(fn (?string $state) => ucfirst((string) $state))
+                    ->disabled(),
+                Forms\Components\Placeholder::make('nasabah_nama')
+                    ->label('Nasabah')
+                    ->content(fn ($record) => $record?->nasabah?->pengguna?->nama ?? '-'),
+                Forms\Components\Placeholder::make('petugas_nama')
+                    ->label('Petugas')
+                    ->content(fn ($record) => $record?->petugas?->pengguna?->nama ?? '-'),
+                Forms\Components\TextInput::make('total_berat_kg')
+                    ->label('Total Berat (kg)')
+                    ->suffix('kg')
+                    ->disabled(),
+                Forms\Components\DateTimePicker::make('tgl_setor')
+                    ->label('Tanggal Setor')
+                    ->disabled(),
+                Forms\Components\Textarea::make('catatan')
+                    ->label('Catatan')
+                    ->columnSpanFull()
+                    ->disabled(),
+            ])->columns(2),
+        ]);
     }
 
     public static function table(Table $table): Table
