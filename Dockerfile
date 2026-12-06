@@ -31,7 +31,7 @@ RUN docker-php-ext-install \
     opcache \
     zip
 
-# disini Install Composer
+# Install Composer
 COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
 
 WORKDIR /var/www/html
