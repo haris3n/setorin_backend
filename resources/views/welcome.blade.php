@@ -6,8 +6,8 @@
     <title>Login Admin — Setor.in | Bank Sampah Rumah Hijau</title>
 
     <!-- Favicons -->
-    <link rel="icon" type="image/png" href="{{ asset('images/logo.png') }}">
-    <link rel="shortcut icon" type="image/png" href="{{ asset('images/logo.png') }}">
+    <link rel="icon" type="image/png" href="{{ asset('images/logo.png?v=2') }}">
+    <link rel="shortcut icon" type="image/png" href="{{ asset('images/logo.png?v=2') }}">
     <meta name="theme-color" content="#143826">
 
     <!-- Google Fonts: Plus Jakarta Sans -->

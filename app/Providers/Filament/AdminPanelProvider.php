@@ -35,7 +35,7 @@ class AdminPanelProvider extends PanelProvider
             ->brandName('Rumah Hijau')
             ->brandLogo(fn () => view('filament.admin.brand'))
             ->brandLogoHeight('2.75rem')
-            ->favicon(asset('images/logo.png'))
+            ->favicon(asset('images/logo.png?v=2'))
 
             // Aktifkan ikon lonceng notifikasi (butuh tabel `notifications`):
             //   php artisan notifications:table && php artisan migrate
