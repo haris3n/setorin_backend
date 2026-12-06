@@ -3,7 +3,8 @@
 namespace App\Http\Controllers\Api\Nasabah;
 
 use App\Http\Controllers\Controller;
-use App\Models\{Saldo, Koin, PenarikanSaldo, Notifikasi};
+use App\Models\{Saldo, Koin};
+use App\Services\PenarikanSaldoService;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
@@ -88,39 +89,17 @@ class SaldoController extends Controller
     public function ajukanPenarikan(Request $request): JsonResponse
     {
         $request->validate([
-            'jumlah_tarik' => 'required|numeric|min:10000',
+            'jumlah_tarik' => 'required|integer|min:10000',
             'metode_bayar' => 'required|string', // Contoh: Dana, OVO, Transfer Bank
             'no_rekening'  => 'required|string',
         ]);
 
         $userId = $request->user()->id;
-        $saldo  = Saldo::where('id_pengguna', $userId)->first();
-
-        if (!$saldo || $saldo->jumlah_saldo < $request->jumlah_tarik) {
-            return response()->json([
-                'status'  => false,
-                'message' => 'Saldo Anda tidak mencukupi untuk penarikan ini.'
-            ], 422);
-        }
-
-        // Simpan pengajuan penarikan
-        $penarikan = PenarikanSaldo::create([
-            'id_pengguna'  => $userId,
-            'id_saldo'     => $saldo->id,
-            'jumlah_tarik' => $request->jumlah_tarik,
-            'metode_bayar' => $request->metode_bayar,
-            'no_rekening'  => $request->no_rekening,
-            'status'       => 'pending',
-            'tgl_pengajuan' => now()
-        ]);
-
-        // Opsional: Buat notifikasi otomatis untuk user
-        Notifikasi::create([
-            'id_pengguna'       => $userId,
-            'judul'             => 'Penarikan Diajukan',
-            'pesan'             => 'Permintaan penarikan Rp ' . number_format($request->jumlah_tarik) . ' sedang diproses.',
-            'status_notifikasi' => 'belum_dibaca'
-        ]);
+        app(PenarikanSaldoService::class)->ajukan($userId, $request->only([
+            'jumlah_tarik',
+            'metode_bayar',
+            'no_rekening',
+        ]));
 
         return response()->json([
             'status'  => true,

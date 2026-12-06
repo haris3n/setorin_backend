@@ -1,0 +1,20 @@
+name: setorin-proyek3
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: setorin_proyek3
+      POSTGRES_USER: setorin_local
+      # Local development only; supply a separate secret for deployment.
+      POSTGRES_PASSWORD: ${P3_DB_PASSWORD:-setorin-local-only}
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - proyek3_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U setorin_local -d setorin_proyek3"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+volumes:
+  proyek3_pgdata:

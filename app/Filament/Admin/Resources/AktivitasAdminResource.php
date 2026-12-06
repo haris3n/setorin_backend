@@ -77,9 +77,7 @@ class AktivitasAdminResource extends Resource
                     ->label('Modul')
                     ->options([
                         'user' => 'User',
-                        'bank_sampah' => 'Bank Sampah',
                         'harga_sampah' => 'Harga Sampah',
-                        'misi' => 'Misi',
                         'konten_edukasi' => 'Konten Edukasi',
                         'penarikan_saldo' => 'Penarikan Saldo',
                     ]),

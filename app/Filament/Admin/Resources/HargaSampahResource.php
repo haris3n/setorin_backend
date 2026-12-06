@@ -23,10 +23,9 @@ class HargaSampahResource extends Resource
     {
         return $form->schema([
             Forms\Components\Section::make('Data Harga Sampah')->schema([
-                Forms\Components\Select::make('id_bank_sampah')
-                    ->label('Bank Sampah')
-                    ->options(BankSampah::where('status', 'aktif')->pluck('nama_bank', 'id'))
-                    ->required()->searchable()->native(false),
+                Forms\Components\Hidden::make('id_bank_sampah')
+                    ->default(fn () => BankSampah::where('status', 'aktif')->value('id'))
+                    ->required(),
                 Forms\Components\TextInput::make('jenis_sampah')
                     ->required()->label('Jenis Sampah')->maxLength(255),
                 Forms\Components\TextInput::make('harga_per_kg')
@@ -42,7 +41,6 @@ class HargaSampahResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\TextColumn::make('bankSampah.nama_bank')->label('Bank Sampah')->searchable()->sortable(),
                 Tables\Columns\TextColumn::make('jenis_sampah')->searchable()->label('Jenis Sampah'),
                 Tables\Columns\TextColumn::make('harga_per_kg')->money('IDR')->label('Harga/Kg')->sortable(),
                 Tables\Columns\TextColumn::make('status')->badge()
@@ -52,9 +50,6 @@ class HargaSampahResource extends Resource
                 Tables\Columns\TextColumn::make('updated_at')->dateTime('d M Y')->label('Diperbarui')->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
-                Tables\Filters\SelectFilter::make('id_bank_sampah')
-                    ->label('Bank Sampah')
-                    ->options(BankSampah::pluck('nama_bank', 'id'))->searchable(),
                 Tables\Filters\SelectFilter::make('status')
                     ->options(['aktif' => 'Aktif', 'nonaktif' => 'Nonaktif']),
             ])
