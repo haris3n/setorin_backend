@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
 
@@ -18,6 +20,35 @@ class User extends Authenticatable implements FilamentUser
     protected $table = 'users';
 
     protected string $guard_name = 'web';
+
+    protected static function booted(): void
+    {
+        static::saved(function (User $user): void {
+            if (! Schema::hasTable('pengguna')) {
+                return;
+            }
+
+            $role = in_array($user->role, ['nasabah', 'petugas', 'admin'], true) ? $user->role : 'nasabah';
+            $status = in_array($user->status_akun, ['aktif', 'nonaktif', 'pending'], true)
+                ? $user->status_akun
+                : (($user->aktif ?? true) ? 'aktif' : 'nonaktif');
+
+            DB::table('pengguna')->updateOrInsert(
+                ['id' => $user->id],
+                [
+                    'nama' => $user->nama,
+                    'email' => $user->email,
+                    'no_telepon' => $user->no_telepon ?: ($user->no_hp ?: 'user-'.$user->id),
+                    'password' => $user->password ?? '',
+                    'alamat' => $user->alamat,
+                    'role' => $role,
+                    'status_akun' => $status,
+                    'created_at' => $user->created_at ?? now(),
+                    'updated_at' => $user->updated_at ?? now(),
+                ]
+            );
+        });
+    }
 
     protected $fillable = [
         'nama',
