@@ -3,9 +3,10 @@
 namespace Database\Seeders;
 
 use App\Models\User;
-use App\Models\Saldo;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Spatie\Permission\Models\Role;
 
 class AdminSeeder extends Seeder
 {
@@ -14,25 +15,29 @@ class AdminSeeder extends Seeder
      */
     public function run(): void
     {
-        // Membuat atau memperbarui akun admin utama
+        Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
+
+        // Membuat atau memperbarui akun admin utama di tabel `users` (Proyek 3)
         $admin = User::updateOrCreate(
-            ['email' => 'admin@setorin.com'], // Kunci pencarian
+            ['email' => 'admin@setorin.com'],
             [
                 'nama'        => 'Admin Setor.in',
                 'no_telepon'  => '081234567890',
+                'no_hp'       => '081234567890',
                 'password'    => Hash::make('admin123'),
                 'role'        => 'admin',
                 'status_akun' => 'aktif',
+                'aktif'       => true,
             ]
         );
 
-        // Menugaskan role menggunakan Spatie Permission
+        // Menugaskan role menggunakan Spatie Permission (guard 'web')
         $admin->assignRole('admin');
 
-        // Memastikan record saldo tersedia untuk admin jika belum ada
-        Saldo::firstOrCreate(
-            ['id_pengguna' => $admin->id],
-            ['jumlah_saldo' => 0]
+        // Memastikan record saldo_nasabah tersedia untuk admin jika belum ada
+        DB::table('saldo_nasabah')->updateOrInsert(
+            ['user_id' => $admin->id],
+            ['tersedia' => 0, 'ditahan' => 0, 'updated_at' => now(), 'created_at' => now()]
         );
     }
 }

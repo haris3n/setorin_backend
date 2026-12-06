@@ -15,16 +15,22 @@ class User extends Authenticatable implements FilamentUser
 {
     use HasApiTokens, HasRoles, Notifiable;
 
-    protected $table = 'pengguna';
+    protected $table = 'users';
+
+    protected string $guard_name = 'web';
 
     protected $fillable = [
         'nama',
         'email',
         'no_telepon',
+        'no_hp',
         'password',
         'alamat',
         'role',
         'status_akun',
+        'aktif',
+        'kode_qr',
+        'google_id',
     ];
 
     protected $hidden = [
@@ -35,6 +41,8 @@ class User extends Authenticatable implements FilamentUser
     protected function casts(): array
     {
         return [
+            'aktif' => 'boolean',
+            'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
     }
@@ -44,13 +52,13 @@ class User extends Authenticatable implements FilamentUser
      */
     public function canAccessPanel(Panel $panel): bool
     {
-        // Cek status akun harus aktif
-        if ($this->status_akun !== 'aktif') {
+        $isActive = $this->aktif ?? ($this->status_akun === 'aktif');
+        if (! $isActive) {
             return false;
         }
 
         if ($panel->getId() === 'admin') {
-            return $this->role === 'admin';
+            return $this->role === 'admin' || $this->hasRole('admin');
         }
 
         if ($panel->getId() === 'petugas') {

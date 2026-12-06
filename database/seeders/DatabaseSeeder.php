@@ -9,19 +9,16 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        // Buat Role dulu
+        // Buat Role dulu (guard 'web' sesuai PRD Bagian 4 & rh-banksampah)
         $roles = ['admin', 'petugas', 'nasabah'];
         foreach ($roles as $role) {
-            Role::firstOrCreate(['name' => $role, 'guard_name' => 'api']);
+            Role::firstOrCreate(['name' => $role, 'guard_name' => 'web']);
         }
 
         // Baru panggil seeder lainnya
         $this->call([
             AdminSeeder::class,
-            BankSampahSeeder::class,
-            HargaSampahSeeder::class,
-            HargaCoinSeeder::class,
-            MisiSeeder::class,
+            JenisSampahProyek3Seeder::class,
         ]);
     }
 }
