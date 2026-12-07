@@ -98,7 +98,10 @@ class AuthController extends Controller
             $user->assignRole('nasabah');
 
             // Inisialisasi data Nasabah & Saldo awal
-            Nasabah::firstOrCreate(['id_pengguna' => $user->id]);
+Nasabah::firstOrCreate(
+    ['id_pengguna' => $user->id],
+    ['tgl_bergabung' => Carbon::today()]
+);
             Saldo::firstOrCreate(
                 ['id_pengguna' => $user->id],
                 ['jumlah_saldo' => 0]

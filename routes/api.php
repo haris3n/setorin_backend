@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\Petugas\{TransaksiPetugasController, JadwalControll
 use App\Http\Controllers\Api\Admin\{PenggunaController, BankSampahController, HargaSampahController, MisiAdminController, PenarikanController, LaporanController};
 use App\Http\Controllers\Api\Admin\KontenEdukasiController;
 use App\Http\Controllers\Api\Admin\PengumumanController;
+use App\Http\Controllers\Api\V1\ChatController;
 
 /*
 |--------------------------------------------------------------------------
@@ -27,7 +28,12 @@ Route::middleware('throttle:login')->post('/login',      [AuthController::class,
 Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
 
     Route::post('/logout', [AuthController::class, 'logout']);
-    Route::get('/pengumuman', [\App\Http\Controllers\Api\PengumumanController::class, 'index']);
+    Route::get('/pengumuman', [\App\Http\Controllers\Api\PengumumanController::class, 'index']
+);
+    Route::middleware('role:nasabah')->post(
+        '/v1/chat',
+        [ChatController::class, 'store']
+    );
 
     // ── NASABAH ──────────────────────────────────────────────
     Route::middleware('role:nasabah')->prefix('nasabah')->group(function () {
