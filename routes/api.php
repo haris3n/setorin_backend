@@ -37,17 +37,12 @@ Route::prefix('auth')->group(function () {
 Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
 
     Route::post('/logout', [AuthController::class, 'logout']);
-<<<<<<< HEAD
     Route::post('/auth/logout', [AuthController::class, 'logout']);
     Route::get('/pengumuman', [\App\Http\Controllers\Api\PengumumanController::class, 'index']);
-=======
-    Route::get('/pengumuman', [\App\Http\Controllers\Api\PengumumanController::class, 'index']
-);
     Route::middleware('role:nasabah')->post(
         '/v1/chat',
         [ChatController::class, 'store']
     );
->>>>>>> 69c4a6e7e2eb12b42a50f1e94ff4cbb085474aa7
 
     // ── NASABAH ──────────────────────────────────────────────
     Route::middleware('role:nasabah')->prefix('nasabah')->group(function () {

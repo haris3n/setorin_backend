@@ -198,7 +198,6 @@ class AuthController extends Controller
             ], 404);
         }
 
-<<<<<<< HEAD
         if ($user->status_akun === 'aktif') {
             return response()->json([
                 'status' => false,
@@ -256,17 +255,6 @@ class AuthController extends Controller
                     'updated_at' => now(),
                 ]);
             }
-=======
-            // Inisialisasi data Nasabah & Saldo awal
-Nasabah::firstOrCreate(
-    ['id_pengguna' => $user->id],
-    ['tgl_bergabung' => Carbon::today()]
-);
-            Saldo::firstOrCreate(
-                ['id_pengguna' => $user->id],
-                ['jumlah_saldo' => 0]
-            );
->>>>>>> 69c4a6e7e2eb12b42a50f1e94ff4cbb085474aa7
 
             return response()->json([
                 'status' => true,
