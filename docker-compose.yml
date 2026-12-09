@@ -13,6 +13,15 @@ services:
       - DB_DATABASE=${DB_DATABASE:-setorin_db}
       - DB_USERNAME=${DB_USERNAME:-setorin}
       - DB_PASSWORD=${DB_PASSWORD:-secret}
+      - MAIL_MAILER=${MAIL_MAILER:-smtp}
+      - MAIL_SCHEME=${MAIL_SCHEME:-smtp}
+      - MAIL_HOST=${MAIL_HOST:-smtp.gmail.com}
+      - MAIL_PORT=${MAIL_PORT:-587}
+      - MAIL_USERNAME=${MAIL_USERNAME:-setorin8@gmail.com}
+      - MAIL_PASSWORD=${MAIL_PASSWORD:-}
+      - MAIL_TIMEOUT=${MAIL_TIMEOUT:-15}
+      - MAIL_FROM_ADDRESS=${MAIL_FROM_ADDRESS:-setorin8@gmail.com}
+      - MAIL_FROM_NAME=${MAIL_FROM_NAME:-Setor.in}
     depends_on:
       - db
 

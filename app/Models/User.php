@@ -60,6 +60,7 @@ class User extends Authenticatable implements FilamentUser
         'role',
         'status_akun',
         'aktif',
+        'email_verified_at',
         'kode_qr',
         'google_id',
     ];
@@ -151,6 +152,11 @@ class User extends Authenticatable implements FilamentUser
     public function otpVerifikasi(): HasMany
     {
         return $this->hasMany(OtpVerifikasi::class, 'id_pengguna');
+    }
+
+    public function otpCodes(): HasMany
+    {
+        return $this->hasMany(OtpCode::class, 'user_id');
     }
 
     public function klaimMisi(): HasMany

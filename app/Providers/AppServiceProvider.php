@@ -55,9 +55,9 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perHour(3)->by($request->ip());
         });
 
-        // Rate limit untuk OTP - 3 request per menit
+        // Rate limit untuk OTP - 10 request per menit (pembatasan percobaan & jeda 60 detik ditangani OtpService)
         RateLimiter::for('otp', function (Request $request) {
-            return Limit::perMinute(3)->by($request->ip());
+            return Limit::perMinute(10)->by($request->ip());
         });
     }
 }

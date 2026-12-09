@@ -17,9 +17,18 @@ use App\Http\Controllers\Api\Admin\PengumumanController;
 // ============================================================
 // PUBLIC — Tidak Butuh Login (dengan rate limiting)
 // ============================================================
-Route::middleware('throttle:register')->post('/register',   [AuthController::class, 'register']);
+Route::middleware('throttle:register')->post('/register', [AuthController::class, 'register']);
 Route::middleware('throttle:otp')->post('/verify-otp', [AuthController::class, 'verifyOtp']);
-Route::middleware('throttle:login')->post('/login',      [AuthController::class, 'login']);
+Route::middleware('throttle:otp')->post('/resend-otp', [AuthController::class, 'resendOtp']);
+Route::middleware('throttle:login')->post('/login', [AuthController::class, 'login']);
+
+// Alias endpoint auth sesuai kontrak PRD Proyek 3 (/api/auth/...)
+Route::prefix('auth')->group(function () {
+    Route::middleware('throttle:register')->post('/register', [AuthController::class, 'register']);
+    Route::middleware('throttle:otp')->post('/verify-otp', [AuthController::class, 'verifyOtp']);
+    Route::middleware('throttle:otp')->post('/resend-otp', [AuthController::class, 'resendOtp']);
+    Route::middleware('throttle:login')->post('/login', [AuthController::class, 'login']);
+});
 
 // ============================================================
 // PROTECTED — Wajib Login (Sanctum) dengan rate limiting
@@ -27,6 +36,7 @@ Route::middleware('throttle:login')->post('/login',      [AuthController::class,
 Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
 
     Route::post('/logout', [AuthController::class, 'logout']);
+    Route::post('/auth/logout', [AuthController::class, 'logout']);
     Route::get('/pengumuman', [\App\Http\Controllers\Api\PengumumanController::class, 'index']);
 
     // ── NASABAH ──────────────────────────────────────────────
