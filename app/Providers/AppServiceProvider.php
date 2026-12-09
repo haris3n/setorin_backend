@@ -50,9 +50,18 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(5)->by($request->ip());
         });
 
-        // Rate limit untuk register - 3 request per jam
+        // Rate limit untuk register (lebih longgar di lokal untuk pengujian, tetap terlindungi di production)
         RateLimiter::for('register', function (Request $request) {
-            return Limit::perHour(3)->by($request->ip());
+            $perMinute = $this->app->environment('local', 'testing') ? 30 : 10;
+
+            return Limit::perMinute($perMinute)
+                ->by($request->ip())
+                ->response(function () {
+                    return response()->json([
+                        'status' => false,
+                        'message' => 'Terlalu banyak percobaan registrasi. Silakan coba lagi dalam 1 menit.',
+                    ], 429);
+                });
         });
 
         // Rate limit untuk OTP - 10 request per menit (pembatasan percobaan & jeda 60 detik ditangani OtpService)

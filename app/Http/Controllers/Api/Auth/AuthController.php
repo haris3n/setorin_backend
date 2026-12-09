@@ -268,6 +268,224 @@ class AuthController extends Controller
     }
 
     /**
+     * POST /api/forgot-password | POST /api/auth/forgot-password
+     */
+    public function forgotPassword(Request $request): JsonResponse
+    {
+        $input = $request->all();
+        if (isset($input['email']) && is_string($input['email'])) {
+            $input['email'] = strtolower(trim($input['email']));
+        }
+
+        $validator = Validator::make($input, [
+            'email' => 'required|email',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Email tidak valid.',
+                'errors' => $validator->errors(),
+            ], 422);
+        }
+
+        $user = User::where('email', $input['email'])->first();
+
+        if (! $user) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Akun dengan email tersebut tidak ditemukan.',
+            ], 404);
+        }
+
+        if ($user->status_akun !== 'aktif') {
+            return response()->json([
+                'status' => false,
+                'message' => 'Akun Anda belum aktif. Silakan verifikasi akun terlebih dahulu.',
+            ], 422);
+        }
+
+        if (! empty($user->google_id) && empty($user->password)) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Akun ini terdaftar melalui Google. Silakan masuk menggunakan akun Google Anda.',
+            ], 422);
+        }
+
+        try {
+            $otpResult = $this->otpService->send($user, OtpCode::TUJUAN_LUPA_PASSWORD);
+        } catch (OtpException $e) {
+            return $this->otpErrorResponse($e);
+        }
+
+        return response()->json([
+            'status' => true,
+            'message' => 'Kode OTP reset kata sandi telah dikirim ke email Anda.',
+            'data' => [
+                'email' => $user->email,
+                'expired_in_seconds' => $otpResult['expired_in_seconds'],
+                'resend_after_seconds' => $otpResult['resend_after_seconds'],
+            ],
+        ]);
+    }
+
+    /**
+     * POST /api/verify-reset-otp | POST /api/auth/verify-reset-otp
+     */
+    public function verifyResetOtp(Request $request): JsonResponse
+    {
+        $input = $request->all();
+        if (isset($input['email']) && is_string($input['email'])) {
+            $input['email'] = strtolower(trim($input['email']));
+        }
+        if (empty($input['kode_otp']) && ! empty($input['otp'])) {
+            $input['kode_otp'] = $input['otp'];
+        }
+        if (isset($input['kode_otp'])) {
+            $input['kode_otp'] = trim((string) $input['kode_otp']);
+        }
+
+        $validator = Validator::make($input, [
+            'email' => 'required|email',
+            'kode_otp' => 'required|digits:6',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Data verifikasi OTP tidak valid.',
+                'errors' => $validator->errors(),
+            ], 422);
+        }
+
+        $user = User::where('email', $input['email'])->first();
+
+        if (! $user) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Akun dengan email tersebut tidak ditemukan.',
+            ], 404);
+        }
+
+        try {
+            $this->otpService->verify($user->email, $input['kode_otp'], OtpCode::TUJUAN_LUPA_PASSWORD);
+        } catch (OtpException $e) {
+            return $this->otpErrorResponse($e);
+        }
+
+        $plainResetToken = Str::random(64);
+
+        DB::table('password_reset_tokens')->updateOrInsert(
+            ['email' => $user->email],
+            [
+                'token' => Hash::make($plainResetToken),
+                'created_at' => now(),
+            ]
+        );
+
+        return response()->json([
+            'status' => true,
+            'message' => 'Kode OTP valid. Silakan buat kata sandi baru Anda.',
+            'data' => [
+                'email' => $user->email,
+                'reset_token' => $plainResetToken,
+                'expired_in_seconds' => 600,
+            ],
+        ]);
+    }
+
+    /**
+     * POST /api/reset-password | POST /api/auth/reset-password
+     */
+    public function resetPassword(Request $request): JsonResponse
+    {
+        $input = $request->all();
+        if (isset($input['email']) && is_string($input['email'])) {
+            $input['email'] = strtolower(trim($input['email']));
+        }
+        if (empty($input['kode_otp']) && ! empty($input['otp'])) {
+            $input['kode_otp'] = $input['otp'];
+        }
+        if (isset($input['kode_otp'])) {
+            $input['kode_otp'] = trim((string) $input['kode_otp']);
+        }
+
+        $validator = Validator::make($input, [
+            'email' => 'required|email',
+            'reset_token' => 'nullable|string',
+            'kode_otp' => 'nullable|digits:6',
+            'password' => 'required|string|min:8|confirmed',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Data reset kata sandi tidak valid.',
+                'errors' => $validator->errors(),
+            ], 422);
+        }
+
+        if (empty($input['reset_token']) && empty($input['kode_otp'])) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Token reset atau kode OTP wajib disertakan.',
+            ], 422);
+        }
+
+        $user = User::where('email', $input['email'])->first();
+
+        if (! $user) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Akun dengan email tersebut tidak ditemukan.',
+            ], 404);
+        }
+
+        if (! empty($input['reset_token'])) {
+            $tokenRow = DB::table('password_reset_tokens')
+                ->where('email', $user->email)
+                ->first();
+
+            $isExpired = ! $tokenRow
+                || empty($tokenRow->created_at)
+                || Carbon::parse($tokenRow->created_at)->addMinutes(10)->isPast();
+
+            if ($isExpired || ! Hash::check((string) $input['reset_token'], (string) $tokenRow->token)) {
+                return response()->json([
+                    'status' => false,
+                    'message' => 'Sesi reset kata sandi tidak valid atau sudah kedaluwarsa. Silakan minta OTP baru.',
+                ], 422);
+            }
+        } else {
+            try {
+                $this->otpService->verify($user->email, (string) $input['kode_otp'], OtpCode::TUJUAN_LUPA_PASSWORD);
+            } catch (OtpException $e) {
+                return $this->otpErrorResponse($e);
+            }
+        }
+
+        DB::transaction(function () use ($user, $input) {
+            $user->update([
+                'password' => Hash::make($input['password']),
+            ]);
+
+            DB::table('password_reset_tokens')
+                ->where('email', $user->email)
+                ->delete();
+
+            // Cabut token sesi lama agar login ulang memakai kata sandi baru
+            $user->tokens()->delete();
+        });
+
+        $this->resetLoginAttempts($user->email);
+
+        return response()->json([
+            'status' => true,
+            'message' => 'Kata sandi berhasil diperbarui. Silakan masuk dengan kata sandi baru Anda.',
+        ]);
+    }
+
+    /**
      * POST /api/login | POST /api/auth/login
      */
     public function login(Request $request): JsonResponse

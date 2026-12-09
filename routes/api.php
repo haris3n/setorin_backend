@@ -21,6 +21,9 @@ use App\Http\Controllers\Api\V1\ChatController;
 Route::middleware('throttle:register')->post('/register', [AuthController::class, 'register']);
 Route::middleware('throttle:otp')->post('/verify-otp', [AuthController::class, 'verifyOtp']);
 Route::middleware('throttle:otp')->post('/resend-otp', [AuthController::class, 'resendOtp']);
+Route::middleware('throttle:otp')->post('/forgot-password', [AuthController::class, 'forgotPassword']);
+Route::middleware('throttle:otp')->post('/verify-reset-otp', [AuthController::class, 'verifyResetOtp']);
+Route::middleware('throttle:otp')->post('/reset-password', [AuthController::class, 'resetPassword']);
 Route::middleware('throttle:login')->post('/login', [AuthController::class, 'login']);
 
 // Alias endpoint auth sesuai kontrak PRD Proyek 3 (/api/auth/...)
@@ -28,6 +31,9 @@ Route::prefix('auth')->group(function () {
     Route::middleware('throttle:register')->post('/register', [AuthController::class, 'register']);
     Route::middleware('throttle:otp')->post('/verify-otp', [AuthController::class, 'verifyOtp']);
     Route::middleware('throttle:otp')->post('/resend-otp', [AuthController::class, 'resendOtp']);
+    Route::middleware('throttle:otp')->post('/forgot-password', [AuthController::class, 'forgotPassword']);
+    Route::middleware('throttle:otp')->post('/verify-reset-otp', [AuthController::class, 'verifyResetOtp']);
+    Route::middleware('throttle:otp')->post('/reset-password', [AuthController::class, 'resetPassword']);
     Route::middleware('throttle:login')->post('/login', [AuthController::class, 'login']);
 });
 

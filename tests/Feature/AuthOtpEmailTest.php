@@ -287,4 +287,126 @@ class AuthOtpEmailTest extends TestCase
             return $mail->hasTo('tester@example.com');
         });
     }
+
+    public function test_forgot_password_two_step_otp_flow_resets_password_and_allows_login(): void
+    {
+        Mail::fake();
+
+        $user = User::create([
+            'nama' => 'Haris Uji',
+            'email' => 'haris.reset@example.com',
+            'no_telepon' => '081377778888',
+            'no_hp' => '081377778888',
+            'password' => Hash::make('oldpassword123'),
+            'role' => 'nasabah',
+            'status_akun' => 'aktif',
+            'aktif' => true,
+        ]);
+
+        $capturedOtp = null;
+
+        $this->postJson('/api/forgot-password', [
+            'email' => 'Haris.Reset@Example.com',
+        ])->assertOk()
+            ->assertJson([
+                'status' => true,
+                'data' => [
+                    'email' => 'haris.reset@example.com',
+                    'expired_in_seconds' => 300,
+                    'resend_after_seconds' => 60,
+                ],
+            ]);
+
+        Mail::assertSent(OtpVerificationMail::class, function (OtpVerificationMail $mail) use (&$capturedOtp) {
+            $capturedOtp = $mail->otpCode;
+
+            return $mail->hasTo('haris.reset@example.com')
+                && $mail->purpose === OtpCode::TUJUAN_LUPA_PASSWORD;
+        });
+
+        // Jeda kirim ulang 60 detik harus berlaku untuk lupa password
+        $this->postJson('/api/forgot-password', [
+            'email' => 'haris.reset@example.com',
+        ])->assertStatus(429)
+            ->assertJsonStructure(['retry_after']);
+
+        // Langkah 2: verifikasi OTP reset menghasilkan reset_token
+        $verifyResponse = $this->postJson('/api/verify-reset-otp', [
+            'email' => 'haris.reset@example.com',
+            'kode_otp' => $capturedOtp,
+        ])->assertOk()
+            ->assertJsonStructure(['status', 'message', 'data' => ['email', 'reset_token', 'expired_in_seconds']]);
+
+        $resetToken = $verifyResponse->json('data.reset_token');
+        $this->assertNotEmpty($resetToken);
+
+        // Langkah 3: set password baru dengan reset_token
+        $this->postJson('/api/reset-password', [
+            'email' => 'haris.reset@example.com',
+            'reset_token' => $resetToken,
+            'password' => 'newpassword123',
+            'password_confirmation' => 'newpassword123',
+        ])->assertOk()
+            ->assertJson(['status' => true]);
+
+        // Token reset hanya berlaku satu kali
+        $this->postJson('/api/reset-password', [
+            'email' => 'haris.reset@example.com',
+            'reset_token' => $resetToken,
+            'password' => 'anotherpass123',
+            'password_confirmation' => 'anotherpass123',
+        ])->assertStatus(422);
+
+        // Password lama ditolak, password baru berhasil login
+        $this->postJson('/api/login', [
+            'email' => $user->email,
+            'password' => 'oldpassword123',
+        ])->assertStatus(401);
+
+        $this->postJson('/api/login', [
+            'email' => $user->email,
+            'password' => 'newpassword123',
+        ])->assertOk()
+            ->assertJsonStructure(['access_token']);
+    }
+
+    public function test_forgot_password_one_step_prd_alias_resets_password_with_otp(): void
+    {
+        Mail::fake();
+
+        User::create([
+            'nama' => 'Dina PRD',
+            'email' => 'dina.reset@example.com',
+            'no_telepon' => '081399990000',
+            'no_hp' => '081399990000',
+            'password' => Hash::make('passlama123'),
+            'role' => 'nasabah',
+            'status_akun' => 'aktif',
+            'aktif' => true,
+        ]);
+
+        $capturedOtp = null;
+
+        $this->postJson('/api/auth/forgot-password', [
+            'email' => 'dina.reset@example.com',
+        ])->assertOk();
+
+        Mail::assertSent(OtpVerificationMail::class, function (OtpVerificationMail $mail) use (&$capturedOtp) {
+            $capturedOtp = $mail->otpCode;
+
+            return $mail->hasTo('dina.reset@example.com');
+        });
+
+        $this->postJson('/api/auth/reset-password', [
+            'email' => 'dina.reset@example.com',
+            'kode_otp' => $capturedOtp,
+            'password' => 'passbaru123',
+            'password_confirmation' => 'passbaru123',
+        ])->assertOk();
+
+        $this->postJson('/api/auth/login', [
+            'email' => 'dina.reset@example.com',
+            'password' => 'passbaru123',
+        ])->assertOk();
+    }
 }
