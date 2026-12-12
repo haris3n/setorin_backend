@@ -20,9 +20,8 @@ Route::get('/', function (Request $request) {
         return redirect()->route('filament.admin.pages.dashboard');
     }
 
-    $captchaFirstNumber = random_int(1, 9);
-    $captchaSecondNumber = random_int(1, 9);
-    $request->session()->put('login_captcha_answer', $captchaFirstNumber + $captchaSecondNumber);
+    $captchaCode = (string) random_int(100000, 999999);
+    $request->session()->put('login_captcha_answer', $captchaCode);
 
     $stats = [
         'total_nasabah' => 1480,
@@ -74,27 +73,64 @@ Route::get('/', function (Request $request) {
         'stats',
         'hargaSampah',
         'edukasiList',
-        'captchaFirstNumber',
-        'captchaSecondNumber',
     ));
 });
+
+Route::get('/captcha-image', function (Request $request) {
+    $captchaCode = $request->session()->get('login_captcha_answer');
+
+    abort_unless(is_string($captchaCode) && preg_match('/^\d{6}$/', $captchaCode) === 1, 404);
+
+    $captchaSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="76" viewBox="0 0 240 76">'
+        .'<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">'
+        .'<stop offset="0" stop-color="#143826"/><stop offset="1" stop-color="#28734a"/>'
+        .'</linearGradient></defs>'
+        .'<rect width="240" height="76" rx="14" fill="url(#bg)"/>'
+        .'<path d="M-10 58C44 5 88 96 145 38S220 17 252 54" fill="none" stroke="#a7f3d0" stroke-opacity=".35" stroke-width="8"/>'
+        .'<path d="M-5 18C54 70 95 -4 150 40S220 66 248 12" fill="none" stroke="#facc15" stroke-opacity=".2" stroke-width="5"/>';
+
+    for ($i = 0; $i < 12; $i++) {
+        $captchaSvg .= sprintf(
+            '<circle cx="%d" cy="%d" r="%d" fill="#fff" fill-opacity=".28"/>',
+            random_int(4, 236),
+            random_int(5, 71),
+            random_int(1, 2),
+        );
+    }
+
+    foreach (str_split($captchaCode) as $index => $digit) {
+        $x = 31 + ($index * 35);
+        $rotation = random_int(-12, 12);
+        $captchaSvg .= sprintf(
+            '<text x="%1$d" y="52" transform="rotate(%2$d %1$d 52)" fill="#fff" font-family="Arial,sans-serif" font-size="38" font-weight="700">%3$s</text>',
+            $x,
+            $rotation,
+            $digit,
+        );
+    }
+
+    return response($captchaSvg.'</svg>')
+        ->header('Content-Type', 'image/svg+xml; charset=utf-8')
+        ->header('Cache-Control', 'no-store, private');
+})->name('captcha.image');
 
 Route::post('/login', function (Request $request) {
     $credentials = $request->validate([
         'email' => ['required', 'email'],
         'password' => ['required'],
-        'captcha_answer' => ['required', 'integer', 'min:0'],
+        'captcha_answer' => ['required', 'integer', 'digits:6'],
     ], [
         'email.required' => 'Alamat email wajib diisi.',
         'email.email' => 'Format alamat email tidak valid.',
         'password.required' => 'Kata sandi wajib diisi.',
-        'captcha_answer.required' => 'Jawab pertanyaan CAPTCHA.',
+        'captcha_answer.required' => 'Masukkan angka pada gambar CAPTCHA.',
         'captcha_answer.integer' => 'Jawaban CAPTCHA harus berupa angka.',
+        'captcha_answer.digits' => 'Masukkan semua 6 angka pada gambar CAPTCHA.',
     ]);
 
     $expectedCaptchaAnswer = $request->session()->pull('login_captcha_answer');
 
-    if ($expectedCaptchaAnswer === null || (int) $credentials['captcha_answer'] !== (int) $expectedCaptchaAnswer) {
+    if ($expectedCaptchaAnswer === null || ! hash_equals((string) $expectedCaptchaAnswer, (string) $credentials['captcha_answer'])) {
         return back()->withErrors([
             'captcha_answer' => 'Jawaban CAPTCHA tidak benar. Silakan coba lagi.',
         ]);

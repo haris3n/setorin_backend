@@ -262,19 +262,42 @@
                 </div>
 
                 <div>
-                    <label for="captcha_answer" class="block text-xs sm:text-sm font-medium text-emerald-50 mb-2 pl-2">
-                        Verifikasi keamanan: {{ $captchaFirstNumber }} + {{ $captchaSecondNumber }} = ?
+                    <p class="block text-xs sm:text-sm font-medium text-emerald-50 mb-2 pl-2">
+                        Verifikasi keamanan
+                    </p>
+                    <div class="flex items-center gap-3">
+                        <img
+                            src="{{ route('captcha.image') }}"
+                            alt="Gambar CAPTCHA berisi 6 angka"
+                            width="240"
+                            height="76"
+                            class="h-[76px] max-w-full rounded-xl border border-white/20"
+                        >
+                        <button
+                            type="button"
+                            onclick="window.location.reload()"
+                            aria-label="Muat ulang gambar CAPTCHA"
+                            title="Muat ulang gambar"
+                            class="shrink-0 rounded-full bg-white/15 p-3 text-white hover:bg-white/25 transition"
+                        >
+                            <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M20 7v5h-5M4 17v-5h5m10.5-2A7 7 0 006 7.5L4 10m16 4-2 2.5A7 7 0 016 14" />
+                            </svg>
+                        </button>
+                    </div>
+                    <label for="captcha_answer" class="block text-xs sm:text-sm font-medium text-emerald-50 mt-3 mb-2 pl-2">
+                        Masukkan 6 angka pada gambar
                     </label>
                     <input
-                        type="number"
+                        type="text"
                         id="captcha_answer"
                         name="captcha_answer"
                         inputmode="numeric"
-                        min="0"
-                        step="1"
+                        pattern="[0-9]{6}"
+                        maxlength="6"
                         required
                         autocomplete="off"
-                        placeholder="Masukkan hasil penjumlahan"
+                        placeholder="Masukkan kode CAPTCHA"
                         class="w-full px-5 py-3.5 rounded-full bg-white text-slate-800 placeholder-slate-400 text-sm sm:text-base font-medium shadow-sm border-2 border-transparent focus:border-emerald-300 outline-none transition"
                     >
                     @error('captcha_answer')

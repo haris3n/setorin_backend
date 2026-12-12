@@ -5,5 +5,12 @@ use Filament\Resources\Pages\CreateRecord;
 class CreateKontenEdukasi extends CreateRecord
 {
     protected static string $resource = KontenEdukasiResource::class;
+
+    protected function mutateFormDataBeforeCreate(array $data): array
+    {
+        $data['id_pengguna'] = auth('web')->id();
+
+        return $data;
+    }
 }
 
