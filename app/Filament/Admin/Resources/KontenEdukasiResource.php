@@ -9,7 +9,6 @@ use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
-use Illuminate\Support\Facades\Auth;
 
 class KontenEdukasiResource extends Resource
 {
@@ -134,8 +133,7 @@ class KontenEdukasiResource extends Resource
     public static function getPages(): array
     {
         return [
-            // Perhatikan nama class List di sini (harus sesuai file)
-            'index'  => Pages\ListKontenEdukasis::route('/'), 
+            'index'  => Pages\ListKontenEdukasiS::route('/'),
             'create' => Pages\CreateKontenEdukasi::route('/create'),
             'edit'   => Pages\EditKontenEdukasi::route('/{record}/edit'),
         ];
