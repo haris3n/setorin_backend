@@ -4,6 +4,10 @@ namespace App\Filament\Admin\Resources;
 
 // Pastikan ini sesuai dengan nama folder di sidebar VS Code kamu (UserResource atau Users)
 use App\Filament\Admin\Resources\UserResource\Pages; 
+use App\Models\BankSampah;
+use App\Models\Nasabah;
+use App\Models\Petugas;
+use App\Models\Saldo;
 use App\Models\User;
 use Filament\Forms;
 use Filament\Forms\Form;
@@ -17,6 +21,7 @@ use Filament\Tables\Actions\EditAction;
 use Filament\Tables\Actions\DeleteAction;
 use Filament\Tables\Actions\BulkActionGroup;
 use Filament\Tables\Actions\DeleteBulkAction;
+use Spatie\Permission\Models\Role;
 
 class UserResource extends Resource
 {
@@ -74,7 +79,16 @@ class UserResource extends Resource
                                 'admin' => 'Admin',
                             ])
                             ->required()
+                            ->live()
                             ->native(false),
+
+                        Forms\Components\Select::make('id_bank_sampah')
+                            ->label('Bank Sampah')
+                            ->options(fn () => BankSampah::orderBy('nama_bank')->pluck('nama_bank', 'id'))
+                            ->searchable()
+                            ->dehydrated(false)
+                            ->visible(fn (Forms\Get $get): bool => in_array($get('role'), ['nasabah', 'petugas'], true))
+                            ->required(fn (Forms\Get $get): bool => $get('role') === 'petugas'),
 
                         Forms\Components\Select::make('status_akun')
                             ->label('Status Akun')
@@ -160,6 +174,45 @@ class UserResource extends Resource
                     DeleteBulkAction::make(),
                 ]),
             ]);
+    }
+
+    public static function syncProfile(User $user, ?int $bankId): void
+    {
+        $user->syncRoles([Role::findOrCreate($user->role, 'api')]);
+
+        Saldo::firstOrCreate(
+            ['id_pengguna' => $user->id],
+            ['jumlah_saldo' => 0]
+        );
+
+        if ($user->role === 'nasabah') {
+            Petugas::where('id_pengguna', $user->id)->delete();
+
+            $nasabah = Nasabah::firstOrCreate(
+                ['id_pengguna' => $user->id],
+                [
+                    'id_bank_sampah' => $bankId,
+                    'tgl_bergabung' => now()->toDateString(),
+                ]
+            );
+
+            $nasabah->update(['id_bank_sampah' => $bankId]);
+
+            return;
+        }
+
+        if ($user->role === 'petugas') {
+            Nasabah::where('id_pengguna', $user->id)->delete();
+            Petugas::updateOrCreate(
+                ['id_pengguna' => $user->id],
+                ['id_bank_sampah' => $bankId]
+            );
+
+            return;
+        }
+
+        Nasabah::where('id_pengguna', $user->id)->delete();
+        Petugas::where('id_pengguna', $user->id)->delete();
     }
 
     public static function getRelations(): array

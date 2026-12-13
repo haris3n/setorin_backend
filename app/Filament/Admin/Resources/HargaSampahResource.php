@@ -29,7 +29,7 @@ class HargaSampahResource extends Resource
                 Forms\Components\TextInput::make('jenis_sampah')
                     ->required()->label('Jenis Sampah')->maxLength(255),
                 Forms\Components\TextInput::make('harga_per_kg')
-                    ->numeric()->prefix('Rp')->required()->label('Harga per Kg'),
+                    ->numeric()->minValue(0)->prefix('Rp')->required()->label('Harga per Kg'),
                 Forms\Components\Select::make('status')
                     ->options(['aktif' => 'Aktif', 'nonaktif' => 'Nonaktif'])
                     ->default('aktif')->required()->native(false),
