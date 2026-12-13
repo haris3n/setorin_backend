@@ -9,6 +9,8 @@ class AktivitasPetugas extends Model
 {
     protected $table = 'aktivitas_petugas';
 
+    public const UPDATED_AT = null;
+
     protected $fillable = [
         'id_petugas',
         'jenis_aktivitas',
