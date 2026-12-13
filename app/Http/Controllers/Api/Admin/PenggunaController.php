@@ -171,10 +171,16 @@ class PenggunaController extends Controller
 
         if ($user->role === 'nasabah') {
             Petugas::where('id_pengguna', $user->id)->delete();
-            Nasabah::updateOrCreate(
+
+            $nasabah = Nasabah::firstOrCreate(
                 ['id_pengguna' => $user->id],
-                ['id_bank_sampah' => $bankId]
+                [
+                    'id_bank_sampah' => $bankId,
+                    'tgl_bergabung' => now()->toDateString(),
+                ]
             );
+
+            $nasabah->update(['id_bank_sampah' => $bankId]);
 
             return;
         }
