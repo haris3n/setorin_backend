@@ -2,7 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\Auth\AuthController;
-use App\Http\Controllers\Api\Nasabah\{ProfilController, TransaksiController, SaldoController, MisiController};
+use App\Http\Controllers\Api\Nasabah\{ProfilController, TransaksiController, SaldoController, MisiController, AktivitasController, RiwayatTransaksiController};
 use App\Http\Controllers\Api\Petugas\{TransaksiPetugasController, JadwalController};
 use App\Http\Controllers\Api\Admin\{PenggunaController, BankSampahController, HargaSampahController, MisiAdminController, PenarikanController, LaporanController};
 use App\Http\Controllers\Api\Admin\KontenEdukasiController;
@@ -55,11 +55,13 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::get('/profil',               [ProfilController::class, 'show']);
         Route::put('/profil',               [ProfilController::class, 'update']);
         Route::get('/notifikasi',           [ProfilController::class, 'notifikasi']);
+        Route::get('/aktivitas',            [AktivitasController::class, 'index']);
         Route::get('/edukasi',              [ProfilController::class, 'edukasi']);
 
         Route::get('/bank-sampah',          [TransaksiController::class, 'listBankSampah']);
         Route::post('/bank-sampah/pilih',   [TransaksiController::class, 'pilihBankSampah']);
         Route::get('/transaksi',            [TransaksiController::class, 'riwayat']);
+        Route::get('/riwayat-transaksi',    [RiwayatTransaksiController::class, 'index']);
         Route::post('/laporan-sampah',      [TransaksiController::class, 'laporkanSampah']);
 
         Route::get('/saldo',                [SaldoController::class, 'show']);
