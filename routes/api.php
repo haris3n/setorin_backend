@@ -2,7 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\Auth\AuthController;
-use App\Http\Controllers\Api\Nasabah\{ProfilController, TransaksiController, SaldoController, MisiController, AktivitasController, RiwayatTransaksiController};
+use App\Http\Controllers\Api\Nasabah\{ProfilController, TransaksiController, SaldoController, MisiController, AktivitasController, RiwayatTransaksiController, TopUpEwalletController};
 use App\Http\Controllers\Api\Petugas\{TransaksiPetugasController, JadwalController};
 use App\Http\Controllers\Api\Admin\{PenggunaController, BankSampahController, HargaSampahController, MisiAdminController, PenarikanController, LaporanController};
 use App\Http\Controllers\Api\Admin\KontenEdukasiController;
@@ -67,6 +67,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::get('/saldo',                [SaldoController::class, 'show']);
         Route::post('/saldo/tukar-koin',    [SaldoController::class, 'tukarKoin']);
         Route::post('/saldo/tarik',         [SaldoController::class, 'ajukanPenarikan']);
+        Route::post('/saldo/top-up-ewallet', [TopUpEwalletController::class, 'store']);
 
         Route::get('/misi',                 [MisiController::class, 'index']);
         Route::post('/misi/{id}/klaim',     [MisiController::class, 'klaim']);

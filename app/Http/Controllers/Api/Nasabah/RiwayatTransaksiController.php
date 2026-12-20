@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Nasabah;
 use App\Http\Controllers\Controller;
 use App\Models\PenarikanSaldo;
 use App\Models\TransaksiPenyetoran;
+use App\Models\TopUpEwallet;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -103,6 +104,37 @@ class RiwayatTransaksiController extends Controller
                 'bank_name' => null,
                 'details' => [],
                 'created_at' => $this->toIsoDate($eventDate),
+            ]);
+        }
+
+        $topUps = TopUpEwallet::where('id_pengguna', $userId)
+            ->orderByDesc('created_at')
+            ->take($limit)
+            ->get([
+                'id',
+                'metode_bayar',
+                'nama_penerima',
+                'nomor_penerima',
+                'jumlah',
+                'status',
+                'referensi',
+                'created_at',
+            ]);
+
+        foreach ($topUps as $topUp) {
+            $amount = (float) ($topUp->jumlah ?? 0);
+
+            $items->push([
+                'id' => 'top-up-' . $topUp->id,
+                'type' => 'top_up_ewallet',
+                'title' => 'Top-up E-wallet',
+                'subtitle' => "Rp{$this->formatNumber($amount)} • {$topUp->metode_bayar}",
+                'amount' => $amount,
+                'status' => $topUp->status,
+                'reference_id' => $topUp->referensi,
+                'bank_name' => $topUp->metode_bayar,
+                'details' => [],
+                'created_at' => $this->toIsoDate($topUp->created_at),
             ]);
         }
 
