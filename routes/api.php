@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\Admin\KontenEdukasiController;
 use App\Http\Controllers\Api\Admin\PengumumanController;
 use App\Http\Controllers\Api\V1\ChatController;
 use App\Http\Controllers\Api\Nasabah\DeviceTokenController;
+use App\Http\Controllers\Api\Nasabah\PinTransaksiController;
 
 /*
 |--------------------------------------------------------------------------
@@ -66,6 +67,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::post('/laporan-sampah',      [TransaksiController::class, 'laporkanSampah']);
 
         Route::get('/saldo',                [SaldoController::class, 'show']);
+        Route::post('/saldo/set-pin',       [PinTransaksiController::class, 'set']);
         Route::post('/saldo/tukar-koin',    [SaldoController::class, 'tukarKoin']);
         Route::post('/saldo/tarik',         [SaldoController::class, 'ajukanPenarikan']);
         Route::post('/saldo/top-up-ewallet', [TopUpEwalletController::class, 'store']);
