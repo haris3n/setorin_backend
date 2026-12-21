@@ -197,8 +197,6 @@ class AuthController extends Controller
                 'message' => 'Akun dengan email tersebut tidak ditemukan.',
             ], 404);
         }
-
-<<<<<<< HEAD
         if ($user->status_akun === 'aktif') {
             return response()->json([
                 'status' => false,
@@ -256,7 +254,6 @@ class AuthController extends Controller
                     'updated_at' => now(),
                 ]);
             }
-=======
             // Inisialisasi data Nasabah & Saldo awal
             Nasabah::firstOrCreate(
                 ['id_pengguna' => $user->id],
@@ -266,7 +263,6 @@ class AuthController extends Controller
                 ['id_pengguna' => $user->id],
                 ['jumlah_saldo' => 0]
             );
->>>>>>> dj
 
             return response()->json([
                 'status' => true,
