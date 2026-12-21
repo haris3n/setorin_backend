@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Api\Nasabah;
 
 use App\Http\Controllers\Controller;
-use App\Models\{Saldo, Koin};
+use App\Models\{Saldo, Koin, PenarikanSaldo};
 use App\Services\PenarikanSaldoService;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
@@ -34,6 +34,7 @@ class SaldoController extends Controller
             'status' => true,
             'data'   => [
                 'saldo'            => $saldo,
+                'has_pin'          => filled($request->user()->pin_hash),
                 'total_koin'       => $totalKoin,
                 'riwayat_penarikan' => $riwayatPenarikan
             ]

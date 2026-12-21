@@ -24,6 +24,7 @@ class ProfilController extends Controller
         // Menggabungkan data user dengan total_koin tanpa merusak struktur array asli
         $userData = $user->toArray();
         $userData['total_koin'] = $totalKoin;
+        $userData['has_pin'] = filled($user->pin_hash);
 
         return response()->json([
             'status' => true,
