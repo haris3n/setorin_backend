@@ -103,15 +103,13 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::get('/laporan/export',         [LaporanController::class, 'export']);
         Route::get('/laporan/export-detail',  [LaporanController::class, 'exportDetail']);
 
-<<<<<<< HEAD
-// di dalam Route::middleware('role:admin')->prefix('admin')
-Route::apiResource('/konten-edukasi', KontenEdukasiController::class);
-Route::put('/konten-edukasi/{id}/publish', [KontenEdukasiController::class, 'publish']);
-Route::put('/konten-edukasi/{id}/archive', [KontenEdukasiController::class, 'archive']);
-=======
+        // di dalam Route::middleware('role:admin')->prefix('admin')
+        Route::put('/konten-edukasi/{id}/publish', [KontenEdukasiController::class, 'publish']);
         Route::apiResource('/konten-edukasi', KontenEdukasiController::class);
+        Route::apiResource('/konten-edukasi', KontenEdukasiController::class);
+        Route::put('/konten-edukasi/{id}/archive', [KontenEdukasiController::class, 'archive']);
         Route::put('/konten-edukasi/{id}/publish', [KontenEdukasiController::class, 'publish']);
         Route::put('/konten-edukasi/{id}/archive', [KontenEdukasiController::class, 'archive']);
     });
 });
->>>>>>> dj
+
