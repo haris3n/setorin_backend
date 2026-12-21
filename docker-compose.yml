@@ -22,6 +22,9 @@ services:
       - MAIL_TIMEOUT=${MAIL_TIMEOUT:-15}
       - MAIL_FROM_ADDRESS=${MAIL_FROM_ADDRESS:-setorin8@gmail.com}
       - MAIL_FROM_NAME=${MAIL_FROM_NAME:-Setor.in}
+      - FIREBASE_CREDENTIALS=/var/www/html/storage/app/firebase/service-account.json
+    volumes:
+      - ./storage/app/firebase/service-account.json:/var/www/html/storage/app/firebase/service-account.json:ro
     depends_on:
       - db
 

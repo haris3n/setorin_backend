@@ -16,6 +16,7 @@ RUN apk add --no-cache \
     oniguruma-dev \
     libxml2-dev \
     icu-dev \
+    libsodium-dev \
     postgresql-dev
 
 # Install ekstensi PHP
@@ -29,6 +30,7 @@ RUN docker-php-ext-install \
     bcmath \
     gd \
     opcache \
+    sodium \
     zip
 
 # Install Composer
