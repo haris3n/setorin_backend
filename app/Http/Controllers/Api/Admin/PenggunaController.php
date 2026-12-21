@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
+use Spatie\Permission\Models\Role;
 
 class PenggunaController extends Controller
 {
@@ -55,6 +56,7 @@ class PenggunaController extends Controller
             'no_telepon' => 'required|string|unique:pengguna,no_telepon',
             'password'   => 'required|string|min:6',
             'role'       => 'required|in:nasabah,petugas,admin',
+            'id_bank_sampah' => 'nullable|exists:bank_sampah,id|required_if:role,petugas',
         ]);
 
         return DB::transaction(function () use ($request) {
@@ -68,22 +70,11 @@ class PenggunaController extends Controller
                 'status_akun' => 'aktif',
             ]);
 
-            // 2. Assign Role (Spatie Permission)
-            $user->assignRole($request->role);
-
-            // 3. Buat Wallet (Saldo) Otomatis
-            Saldo::create([
-                'id_pengguna'  => $user->id,
-                'jumlah_saldo' => 0,
-                'tgl_update'   => now()
-            ]);
-
-            // 4. Inisialisasi Tabel Pendukung sesuai Role
-            if ($request->role === 'nasabah') {
-                Nasabah::create(['id_pengguna' => $user->id]);
-            } elseif ($request->role === 'petugas') {
-                Petugas::create(['id_pengguna' => $user->id]);
-            }
+            // 2. Sinkronkan role, saldo, dan profil pendukung (nasabah/petugas)
+            $this->syncProfile(
+                $user,
+                $request->filled('id_bank_sampah') ? (int) $request->id_bank_sampah : null
+            );
 
             return response()->json([
                 'status'  => true,
@@ -120,6 +111,7 @@ class PenggunaController extends Controller
             'nama'        => 'sometimes|string|max:255',
             'status_akun' => 'sometimes|in:aktif,nonaktif',
             'role'        => 'sometimes|in:nasabah,petugas,admin',
+            'id_bank_sampah' => 'nullable|exists:bank_sampah,id|required_if:role,petugas',
             'password'    => 'nullable|string|min:6'
         ]);
 
@@ -132,9 +124,13 @@ class PenggunaController extends Controller
 
         $user->update($dataUpdate);
 
-        // Jika role berubah, sinkronkan di Spatie
-        if ($request->role) {
-            $user->syncRoles([$request->role]);
+        // Sinkronkan role Spatie serta profil nasabah/petugas & bank sampah
+        if ($request->hasAny(['role', 'id_bank_sampah'])) {
+            $bankId = $request->filled('id_bank_sampah')
+                ? (int) $request->id_bank_sampah
+                : ($user->nasabah?->id_bank_sampah ?? $user->petugas?->id_bank_sampah);
+
+            $this->syncProfile($user, $bankId);
         }
 
         return response()->json([
@@ -162,5 +158,44 @@ class PenggunaController extends Controller
             'status'  => true,
             'message' => 'Pengguna berhasil dihapus dari sistem.'
         ]);
+    }
+
+    private function syncProfile(User $user, ?int $bankId): void
+    {
+        $user->syncRoles([Role::findOrCreate($user->role, 'api')]);
+
+        Saldo::firstOrCreate(
+            ['id_pengguna' => $user->id],
+            ['jumlah_saldo' => 0]
+        );
+
+        if ($user->role === 'nasabah') {
+            Petugas::where('id_pengguna', $user->id)->delete();
+
+            $nasabah = Nasabah::firstOrCreate(
+                ['id_pengguna' => $user->id],
+                [
+                    'id_bank_sampah' => $bankId,
+                    'tgl_bergabung' => now()->toDateString(),
+                ]
+            );
+
+            $nasabah->update(['id_bank_sampah' => $bankId]);
+
+            return;
+        }
+
+        if ($user->role === 'petugas') {
+            Nasabah::where('id_pengguna', $user->id)->delete();
+            Petugas::updateOrCreate(
+                ['id_pengguna' => $user->id],
+                ['id_bank_sampah' => $bankId]
+            );
+
+            return;
+        }
+
+        Nasabah::where('id_pengguna', $user->id)->delete();
+        Petugas::where('id_pengguna', $user->id)->delete();
     }
 }

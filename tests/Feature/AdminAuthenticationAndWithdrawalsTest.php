@@ -26,8 +26,16 @@ class AdminAuthenticationAndWithdrawalsTest extends TestCase
     public function test_admin_login_uses_the_filament_session_guard_and_dashboard_route(): void
     {
         $admin = $this->createUser('admin');
-        $this->get('/')->assertOk()->assertSeeText('Verifikasi keamanan');
+        $this->get('/')
+            ->assertOk()
+            ->assertSeeText('Verifikasi keamanan')
+            ->assertSee(route('captcha.image'), false);
         $captchaAnswer = session('login_captcha_answer');
+        $captchaResponse = $this->get(route('captcha.image'))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'image/svg+xml; charset=utf-8');
+        preg_match_all('/<text\b[^>]*>(\d)<\/text>/', $captchaResponse->getContent(), $captchaDigits);
+        $this->assertSame($captchaAnswer, implode('', $captchaDigits[1]));
 
         $response = $this->post('/login', [
             'email' => $admin->email,

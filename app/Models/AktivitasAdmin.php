@@ -9,6 +9,8 @@ class AktivitasAdmin extends Model
 {
     protected $table = 'aktivitas_admin';
 
+    public const UPDATED_AT = null;
+
     protected $fillable = [
         'id_pengguna',
         'jenis_aktivitas',
