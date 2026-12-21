@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Petugas;
 
 use App\Http\Controllers\Controller;
 use App\Models\{TransaksiPenyetoran, DetailTransaksiSampah, HargaSampah, Nasabah, Koin, Saldo, Notifikasi};
+use App\Services\FcmService;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
@@ -37,7 +38,7 @@ class TransaksiPetugasController extends Controller
      * Mencatat transaksi penyetoran baru dari nasabah.
      * POST /api/petugas/transaksi
      */
-    public function store(Request $request): JsonResponse
+    public function store(Request $request, FcmService $fcmService): JsonResponse
     {
         $request->validate([
             'id_nasabah'               => 'required|exists:nasabah,id',
@@ -53,7 +54,7 @@ class TransaksiPetugasController extends Controller
             return response()->json(['status' => false, 'message' => 'Petugas tidak teridentifikasi.'], 403);
         }
 
-        return DB::transaction(function () use ($request, $petugas) {
+        return DB::transaction(function () use ($request, $petugas, $fcmService) {
             $totalBerat = 0;
             $totalKoin  = 0;
 
@@ -107,6 +108,16 @@ class TransaksiPetugasController extends Controller
                 'pesan'             => "Anda mendapatkan {$totalKoin} koin dari setoran seberat {$totalBerat} kg.",
                 'status_notifikasi' => 'belum_dibaca'
             ]);
+
+            $fcmService->sendToUser(
+                (int) $nasabah->id_pengguna,
+                'Setoran Sampah Berhasil!',
+                "Anda mendapatkan {$totalKoin} koin dari setoran seberat {$totalBerat} kg.",
+                [
+                    'type' => 'transaksi',
+                    'transaction_id' => (string) $transaksi->id,
+                ]
+            );
 
             return response()->json([
                 'status'  => true,

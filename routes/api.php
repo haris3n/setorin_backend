@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\Admin\{PenggunaController, BankSampahController, Ha
 use App\Http\Controllers\Api\Admin\KontenEdukasiController;
 use App\Http\Controllers\Api\Admin\PengumumanController;
 use App\Http\Controllers\Api\V1\ChatController;
+use App\Http\Controllers\Api\Nasabah\DeviceTokenController;
 
 /*
 |--------------------------------------------------------------------------
@@ -71,6 +72,8 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
 
         Route::get('/misi',                 [MisiController::class, 'index']);
         Route::post('/misi/{id}/klaim',     [MisiController::class, 'klaim']);
+
+        Route::post('/fcm-token',           [DeviceTokenController::class, 'store']);
     });
 
     // ── PETUGAS ──────────────────────────────────────────────

@@ -41,4 +41,8 @@ return [
         'timeout' => (int) env('GEMINI_TIMEOUT', 12),
     ],
 
+        'firebase' => [
+        'credentials' => env('FIREBASE_CREDENTIALS'),
+    ],
+
 ];
