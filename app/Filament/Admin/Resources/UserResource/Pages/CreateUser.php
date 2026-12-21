@@ -9,4 +9,12 @@ use Filament\Resources\Pages\CreateRecord;
 class CreateUser extends CreateRecord
 {
     protected static string $resource = UserResource::class;
+
+    protected function afterCreate(): void
+    {
+        UserResource::syncProfile(
+            $this->record,
+            isset($this->data['id_bank_sampah']) ? (int) $this->data['id_bank_sampah'] : null
+        );
+    }
 }
