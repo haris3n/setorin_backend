@@ -4,8 +4,11 @@ namespace App\Http\Controllers\Api\Nasabah;
 
 use App\Http\Controllers\Controller;
 use App\Models\{BankSampah, Nasabah, TransaksiPenyetoran};
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class TransaksiController extends Controller
 {
@@ -15,18 +18,101 @@ class TransaksiController extends Controller
      */
     public function listBankSampah(): JsonResponse
     {
-        $bankSampah = BankSampah::where('status', 'aktif')
-            ->with([
-                'jadwalOperasional', 
-                'hargaSampah' => function ($query) {
-                    $query->where('status', 'aktif');
-                }
-            ])
-            ->get();
+        $hargaProyek3 = [];
+        if (Schema::hasTable('jenis_sampah')) {
+            $hargaProyek3 = DB::table('jenis_sampah')
+                ->where('aktif', true)
+                ->orderBy('kategori')
+                ->orderBy('nama')
+                ->get()
+                ->map(function ($row) {
+                    return [
+                        'id'           => $row->id,
+                        'nama'         => $row->nama,
+                        'jenis_sampah' => $row->nama,
+                        'kategori'     => $row->kategori,
+                        'satuan'       => $row->satuan ?? 'kg',
+                        'harga_beli'   => (int) $row->harga_beli,
+                        'harga_per_kg' => (int) $row->harga_beli,
+                        'status'       => 'aktif',
+                        'updated_at'   => $row->updated_at,
+                    ];
+                })
+                ->values()
+                ->all();
+        }
+
+        $jadwalProyek3 = [];
+        if (Schema::hasTable('jadwal_setor')) {
+            $today = CarbonImmutable::now('Asia/Jakarta')->format('Y-m-d');
+            $jadwalProyek3 = DB::table('jadwal_setor')
+                ->where('aktif', true)
+                ->where('ditutup_darurat', false)
+                ->where('tanggal', '>=', $today)
+                ->orderBy('tanggal')
+                ->orderBy('jam_buka')
+                ->get()
+                ->map(function ($row) {
+                    $label = CarbonImmutable::parse($row->tanggal, 'Asia/Jakarta')
+                        ->locale('id')
+                        ->isoFormat('dddd, D MMM YYYY');
+
+                    return [
+                        'id'              => $row->id,
+                        'hari'            => $label,
+                        'tanggal'         => $row->tanggal,
+                        'jam_buka'        => $row->jam_buka,
+                        'jam_tutup'       => $row->jam_tutup,
+                        'catatan'         => $row->catatan,
+                        'ditutup_darurat' => (bool) $row->ditutup_darurat,
+                    ];
+                })
+                ->values()
+                ->all();
+        }
+
+        $bankSampah = collect();
+        if (Schema::hasTable('bank_sampah')) {
+            $bankSampah = BankSampah::where('status', 'aktif')
+                ->with([
+                    'jadwalOperasional',
+                    'hargaSampah' => function ($query) {
+                        $query->where('status', 'aktif');
+                    },
+                ])
+                ->get()
+                ->map(function ($bank) use ($hargaProyek3, $jadwalProyek3) {
+                    $data = $bank->toArray();
+                    if (! empty($hargaProyek3)) {
+                        $data['harga_sampah'] = $hargaProyek3;
+                    }
+                    if (! empty($jadwalProyek3)) {
+                        $data['jadwal_operasional'] = $jadwalProyek3;
+                    }
+
+                    return $data;
+                });
+        }
+
+        $hasRumahHijau = $bankSampah->contains(function ($bank) {
+            return str_contains(strtolower((string) ($bank['nama_bank'] ?? '')), 'rumah hijau');
+        });
+
+        if (! $hasRumahHijau) {
+            $bankSampah->prepend([
+                'id'                 => 1,
+                'nama_bank'          => 'Bank Sampah Rumah Hijau',
+                'alamat'             => 'Perumahan Glayem Village C 25-26, Sindang, Kec. Sindang, Kabupaten Indramayu, Jawa Barat 45222',
+                'no_telepon'         => '087874948049',
+                'status'             => 'aktif',
+                'harga_sampah'       => $hargaProyek3,
+                'jadwal_operasional' => $jadwalProyek3,
+            ]);
+        }
 
         return response()->json([
             'status' => true,
-            'data'   => $bankSampah
+            'data'   => $bankSampah->values(),
         ]);
     }
 

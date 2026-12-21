@@ -3,11 +3,12 @@
 namespace App\Http\Controllers\Api\Nasabah;
 
 use App\Http\Controllers\Controller;
-use App\Models\{Saldo, Koin};
+use App\Models\{Saldo, Koin, PenarikanSaldo};
 use App\Services\PenarikanSaldoService;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class SaldoController extends Controller
 {
@@ -17,26 +18,53 @@ class SaldoController extends Controller
      */
     public function show(Request $request): JsonResponse
     {
-        $userId = $request->user()->id;
+        $userId = (int) $request->user()->id;
 
-        $saldo = Saldo::where('id_pengguna', $userId)->first();
-        
-        // Hitung total koin (pastikan casting ke integer)
-        $totalKoin = (int) Koin::where('id_pengguna', $userId)->sum('jumlah_koin');
+        $tersedia = 0;
+        $ditahan = 0;
 
-        // Ambil 5 riwayat penarikan terakhir
-        $riwayatPenarikan = PenarikanSaldo::where('id_pengguna', $userId)
-            ->orderByDesc('created_at')
-            ->take(5)
-            ->get();
+        if (Schema::hasTable('saldo_nasabah')) {
+            $saldoRow = DB::table('saldo_nasabah')
+                ->where('user_id', $userId)
+                ->first();
+
+            $tersedia = (int) ($saldoRow->tersedia ?? 0);
+            $ditahan = (int) ($saldoRow->ditahan ?? 0);
+        }
+
+        // Hitung total koin (kompatibilitas data lama jika tabel tersedia)
+        $totalKoin = Schema::hasTable('koin')
+            ? (int) Koin::where('id_pengguna', $userId)->sum('jumlah_koin')
+            : 0;
+
+        // Ambil 5 riwayat penarikan / tukar saldo terakhir
+        if (Schema::hasTable('tukar_saldo')) {
+            $riwayatPenarikan = DB::table('tukar_saldo')
+                ->where('nasabah_id', $userId)
+                ->orderByDesc('created_at')
+                ->take(5)
+                ->get();
+        } elseif (Schema::hasTable('penarikan_saldo')) {
+            $riwayatPenarikan = PenarikanSaldo::where('id_pengguna', $userId)
+                ->orderByDesc('created_at')
+                ->take(5)
+                ->get();
+        } else {
+            $riwayatPenarikan = [];
+        }
 
         return response()->json([
             'status' => true,
             'data'   => [
-                'saldo'            => $saldo,
-                'total_koin'       => $totalKoin,
-                'riwayat_penarikan' => $riwayatPenarikan
-            ]
+                'saldo' => [
+                    'tersedia' => $tersedia,
+                    'ditahan'  => $ditahan,
+                ],
+                'saldo_tersedia'    => $tersedia,
+                'saldo_ditahan'     => $ditahan,
+                'total_koin'        => $totalKoin,
+                'riwayat_penarikan' => $riwayatPenarikan,
+            ],
         ]);
     }
 
