@@ -1,9 +1,9 @@
 <?php
+
 namespace App\Filament\Admin\Resources;
 
 use App\Filament\Admin\Resources\HargaSampahResource\Pages;
-use App\Models\HargaSampah;
-use App\Models\BankSampah;
+use App\Models\JenisSampah;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
@@ -12,8 +12,9 @@ use Filament\Tables\Table;
 
 class HargaSampahResource extends Resource
 {
-    protected static ?string $model = HargaSampah::class;
+    protected static ?string $model = JenisSampah::class;
     protected static ?string $pluralModelLabel = 'Harga Sampah';
+    protected static ?string $modelLabel = 'Jenis & Harga Sampah';
     protected static ?string $navigationIcon = 'heroicon-o-currency-dollar';
     protected static ?string $navigationLabel = 'Harga Sampah';
     protected static ?string $navigationGroup = 'Master Data';
@@ -22,17 +23,56 @@ class HargaSampahResource extends Resource
     public static function form(Form $form): Form
     {
         return $form->schema([
-            Forms\Components\Section::make('Data Harga Sampah')->schema([
-                Forms\Components\Hidden::make('id_bank_sampah')
-                    ->default(fn () => BankSampah::where('status', 'aktif')->value('id'))
-                    ->required(),
-                Forms\Components\TextInput::make('jenis_sampah')
-                    ->required()->label('Jenis Sampah')->maxLength(255),
-                Forms\Components\TextInput::make('harga_per_kg')
-                    ->numeric()->minValue(0)->prefix('Rp')->required()->label('Harga per Kg'),
-                Forms\Components\Select::make('status')
-                    ->options(['aktif' => 'Aktif', 'nonaktif' => 'Nonaktif'])
-                    ->default('aktif')->required()->native(false),
+            Forms\Components\Section::make('Katalog & Harga Sampah Rumah Hijau')->schema([
+                Forms\Components\TextInput::make('nama')
+                    ->required()
+                    ->label('Jenis Sampah')
+                    ->maxLength(255),
+                Forms\Components\Select::make('kategori')
+                    ->options([
+                        'Plastik' => 'Plastik',
+                        'Kertas' => 'Kertas',
+                        'Logam' => 'Logam',
+                        'Minyak Jelantah' => 'Minyak Jelantah',
+                        'Kaca' => 'Kaca',
+                    ])
+                    ->searchable()
+                    ->required()
+                    ->label('Kategori')
+                    ->native(false),
+                Forms\Components\Select::make('satuan')
+                    ->options(['kg' => 'Kilogram (kg)', 'liter' => 'Liter'])
+                    ->default('kg')
+                    ->required()
+                    ->label('Satuan')
+                    ->native(false),
+                Forms\Components\Toggle::make('aktif')
+                    ->label('Aktif untuk Setoran')
+                    ->default(true)
+                    ->inline(false),
+                Forms\Components\TextInput::make('harga_beli')
+                    ->numeric()
+                    ->minValue(0)
+                    ->prefix('Rp')
+                    ->required()
+                    ->live()
+                    ->label('Harga Beli Nasabah'),
+                Forms\Components\TextInput::make('harga_jual')
+                    ->numeric()
+                    ->minValue(0)
+                    ->prefix('Rp')
+                    ->nullable()
+                    ->live()
+                    ->label('Harga Jual ke Pengepul')
+                    ->helperText(function (Forms\Get $get): string {
+                        $beli = (int) ($get('harga_beli') ?? 0);
+                        $jual = $get('harga_jual');
+                        if ($jual !== null && $jual !== '' && (int) $jual < $beli) {
+                            return 'Peringatan: harga jual lebih rendah dari harga beli nasabah.';
+                        }
+
+                        return 'Opsional. Digunakan untuk estimasi rekap pengepul.';
+                    }),
             ])->columns(2),
         ]);
     }
@@ -40,29 +80,36 @@ class HargaSampahResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->defaultSort('kategori')
             ->columns([
-                Tables\Columns\TextColumn::make('jenis_sampah')->searchable()->label('Jenis Sampah'),
-                Tables\Columns\TextColumn::make('harga_per_kg')->money('IDR')->label('Harga/Kg')->sortable(),
-                Tables\Columns\TextColumn::make('status')->badge()
-                    ->color(fn (string $state): string => match ($state) {
-                        'aktif' => 'success', 'nonaktif' => 'danger', default => 'gray',
-                    }),
-                Tables\Columns\TextColumn::make('updated_at')->dateTime('d M Y')->label('Diperbarui')->toggleable(isToggledHiddenByDefault: true),
+                Tables\Columns\TextColumn::make('nama')->searchable()->sortable()->label('Jenis Sampah'),
+                Tables\Columns\TextColumn::make('kategori')->badge()->sortable()->label('Kategori'),
+                Tables\Columns\TextColumn::make('satuan')->label('Satuan'),
+                Tables\Columns\TextColumn::make('harga_beli')->money('IDR')->label('Harga Beli')->sortable(),
+                Tables\Columns\TextColumn::make('harga_jual')->money('IDR')->label('Harga Jual')->placeholder('-')->sortable(),
+                Tables\Columns\IconColumn::make('aktif')->boolean()->label('Aktif'),
+                Tables\Columns\TextColumn::make('updated_at')->dateTime('d M Y H:i')->label('Diperbarui')->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
-                Tables\Filters\SelectFilter::make('status')
-                    ->options(['aktif' => 'Aktif', 'nonaktif' => 'Nonaktif']),
+                Tables\Filters\TernaryFilter::make('aktif')->label('Status Aktif'),
+                Tables\Filters\SelectFilter::make('kategori')->options([
+                    'Plastik' => 'Plastik',
+                    'Kertas' => 'Kertas',
+                    'Logam' => 'Logam',
+                    'Minyak Jelantah' => 'Minyak Jelantah',
+                    'Kaca' => 'Kaca',
+                ]),
             ])
             ->actions([
                 Tables\Actions\EditAction::make(),
-                Tables\Actions\DeleteAction::make(),
-            ])
-            ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([Tables\Actions\DeleteBulkAction::make()]),
             ]);
     }
 
-    public static function getRelations(): array { return []; }
+    public static function getRelations(): array
+    {
+        return [];
+    }
+
     public static function getPages(): array
     {
         return [

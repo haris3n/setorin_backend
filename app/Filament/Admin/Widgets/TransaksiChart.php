@@ -2,7 +2,7 @@
 
 namespace App\Filament\Admin\Widgets;
 
-use App\Models\TransaksiPenyetoran;
+use App\Models\Setoran;
 use Filament\Widgets\ChartWidget;
 
 class TransaksiChart extends ChartWidget
@@ -50,10 +50,10 @@ class TransaksiChart extends ChartWidget
         $days = $this->days();
         $berat = $this->mode() === 'berat';
 
-        $perHari = TransaksiPenyetoran::query()
-            ->selectRaw('CAST(created_at AS DATE) as tgl, COUNT(*) as jml, SUM(total_berat_kg) as berat')
+        $perHari = Setoran::query()
+            ->selectRaw('CAST(created_at AS DATE) as tgl, COUNT(*) as jml, SUM(total_kg) as berat')
             ->where('created_at', '>=', now()->subDays($days - 1)->startOfDay())
-            ->when($berat, fn ($q) => $q->where('status', 'selesai'))
+            ->when($berat, fn ($q) => $q->where('status', 'SELESAI'))
             ->groupByRaw('CAST(created_at AS DATE)')
             ->get()
             ->keyBy('tgl');

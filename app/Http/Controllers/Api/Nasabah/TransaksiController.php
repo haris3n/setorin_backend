@@ -151,29 +151,43 @@ class TransaksiController extends Controller
      */
     public function riwayat(Request $request): JsonResponse
     {
+        $userId = (int) $request->user()->id;
+
+        if (Schema::hasTable('setoran')) {
+            $setoran = \App\Models\Setoran::where('nasabah_id', $userId)
+                ->with('detail')
+                ->orderByDesc('created_at')
+                ->paginate(15);
+
+            return response()->json([
+                'status' => true,
+                'data'   => $setoran,
+            ]);
+        }
+
         $nasabah = $request->user()->nasabah;
 
-        if (!$nasabah) {
+        if (! $nasabah) {
             return response()->json([
                 'status'  => false,
-                'message' => 'Data nasabah tidak tersedia.'
+                'message' => 'Data nasabah tidak tersedia.',
             ], 404);
         }
 
         $transaksi = TransaksiPenyetoran::where('id_nasabah', $nasabah->id)
             ->with([
-                'detail.hargaSampah', 
-                'bankSampah', 
-                'petugas.pengguna' => function($q) {
-                    $q->select('id', 'nama'); // Hanya ambil nama petugas untuk keamanan
-                }
+                'detail.hargaSampah',
+                'bankSampah',
+                'petugas.pengguna' => function ($q) {
+                    $q->select('id', 'nama');
+                },
             ])
             ->orderByDesc('created_at')
             ->paginate(15);
 
         return response()->json([
             'status' => true,
-            'data'   => $transaksi
+            'data'   => $transaksi,
         ]);
     }
 

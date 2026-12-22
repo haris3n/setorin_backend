@@ -3,7 +3,7 @@
 namespace App\Filament\Admin\Widgets;
 
 use App\Filament\Admin\Resources\TransaksiPenyetoranResource;
-use App\Models\TransaksiPenyetoran;
+use App\Models\Setoran;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget;
@@ -17,11 +17,11 @@ class TransaksiTerbaru extends TableWidget
     {
         return $table
             ->heading('Transaksi Setoran Terbaru')
-            ->description('Pembaruan otomatis dari seluruh titik layanan')
+            ->description('Pembaruan otomatis dari Portal Petugas Rumah Hijau')
             ->query(
-                TransaksiPenyetoran::query()
-                    ->with(['nasabah.pengguna', 'detail.hargaSampah'])
-                    ->latest()
+                Setoran::query()
+                    ->with(['nasabah', 'detail'])
+                    ->latest('id')
                     ->limit(5)
             )
             ->paginated(false)
@@ -34,37 +34,35 @@ class TransaksiTerbaru extends TableWidget
                     ->url(fn () => TransaksiPenyetoranResource::getUrl()),
             ])
             ->columns([
-                Tables\Columns\TextColumn::make('id')
-                    ->label('ID TRANSAKSI')
-                    ->formatStateUsing(fn ($record) => sprintf('TRX-%s-%04d', $record->created_at->format('Y'), $record->id))
+                Tables\Columns\TextColumn::make('kode')
+                    ->label('KODE')
                     ->color('gray'),
 
-                Tables\Columns\TextColumn::make('nasabah.pengguna.nama')
+                Tables\Columns\TextColumn::make('nasabah.nama')
                     ->label('NASABAH')
                     ->weight('medium'),
 
                 Tables\Columns\TextColumn::make('kategori')
-                    ->label('KATEGORI')
-                    ->state(fn ($record) => $record->detail->first()?->hargaSampah?->jenis_sampah ?? '-'),
+                    ->label('JENIS SAMPEL')
+                    ->state(fn ($record) => $record->detail->pluck('nama_jenis')->take(2)->join(', ') ?: '-'),
 
-                Tables\Columns\TextColumn::make('total_berat_kg')
+                Tables\Columns\TextColumn::make('total_kg')
                     ->label('BERAT')
-                    ->formatStateUsing(fn ($state) => number_format((float) $state, 1, ',', '.') . ' kg'),
+                    ->formatStateUsing(fn ($state) => number_format((float) $state, 2, ',', '.') . ' kg'),
 
-                Tables\Columns\TextColumn::make('nilai_tukar')
+                Tables\Columns\TextColumn::make('total_nilai')
                     ->label('NILAI TUKAR')
-                    ->state(fn ($record) => 'Rp ' . number_format((float) $record->detail->sum('subtotal'), 0, ',', '.')),
+                    ->formatStateUsing(fn ($state) => 'Rp ' . number_format((int) $state, 0, ',', '.')),
 
                 Tables\Columns\TextColumn::make('status')
                     ->label('STATUS')
-                    ->formatStateUsing(fn ($state) => ucfirst($state))
+                    ->badge()
                     ->color(fn (string $state): string => match ($state) {
-                        'selesai' => 'success',
-                        'diproses' => 'warning',
-                        'dibatalkan' => 'danger',
+                        'SELESAI' => 'success',
+                        'MENUNGGU_VERIFIKASI' => 'warning',
+                        'DIBATALKAN' => 'danger',
                         default => 'gray',
-                    })
-                    ->weight('semibold'),
+                    }),
             ]);
     }
 }

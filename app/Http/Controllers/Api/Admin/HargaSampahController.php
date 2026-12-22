@@ -3,48 +3,67 @@
 namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\HargaSampah;
-use Illuminate\Http\Request;
+use App\Models\JenisSampah;
+use App\Services\AdminSyncService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class HargaSampahController extends Controller
 {
     /**
-     * Menampilkan daftar harga (bisa difilter berdasarkan bank sampah).
+     * Menampilkan daftar jenis sampah & harga resmi.
      */
     public function index(Request $request): JsonResponse
     {
-        $query = HargaSampah::with('bankSampah');
+        $query = JenisSampah::query();
 
-        if ($request->id_bank_sampah) {
-            $query->where('id_bank_sampah', $request->id_bank_sampah);
+        if ($request->filled('kategori')) {
+            $query->where('kategori', $request->kategori);
         }
 
-        $harga = $query->orderBy('jenis_sampah', 'asc')->get();
+        $harga = $query->orderBy('kategori')->orderBy('nama')->get();
 
         return response()->json([
             'status' => true,
-            'data'   => $harga
+            'data'   => $harga,
         ]);
     }
 
     /**
-     * Menambahkan jenis sampah & harga baru ke bank tertentu.
+     * Menambahkan jenis sampah & harga baru.
      */
     public function store(Request $request): JsonResponse
     {
-        $request->validate([
-            'id_bank_sampah' => 'required|exists:bank_sampah,id',
-            'jenis_sampah'   => 'required|string|max:100',
-            'harga_per_kg'   => 'required|numeric|min:0',
+        $data = $request->validate([
+            'nama'       => 'required|string|max:255',
+            'kategori'   => 'nullable|string|max:100',
+            'satuan'     => 'sometimes|in:kg,liter',
+            'harga_beli' => 'required|integer|min:0',
+            'harga_jual' => 'nullable|integer|min:0',
+            'aktif'      => 'sometimes|boolean',
         ]);
 
-        $harga = HargaSampah::create($request->only('id_bank_sampah', 'jenis_sampah', 'harga_per_kg'));
+        $harga = JenisSampah::create([
+            'nama'       => $data['nama'],
+            'kategori'   => $data['kategori'] ?? 'Plastik',
+            'satuan'     => $data['satuan'] ?? 'kg',
+            'harga_beli' => (int) $data['harga_beli'],
+            'harga_jual' => isset($data['harga_jual']) ? (int) $data['harga_jual'] : null,
+            'aktif'      => $data['aktif'] ?? true,
+        ]);
+
+        AdminSyncService::logPriceChange(
+            adminId: (int) $request->user()->id,
+            record: $harga,
+            oldBuy: null,
+            oldSell: null,
+            isCreate: true
+        );
 
         return response()->json([
             'status'  => true,
             'message' => 'Jenis sampah & harga berhasil didaftarkan.',
-            'data'    => $harga
+            'data'    => $harga,
         ], 201);
     }
 
@@ -53,32 +72,56 @@ class HargaSampahController extends Controller
      */
     public function update(Request $request, $id): JsonResponse
     {
-        $harga = HargaSampah::findOrFail($id);
+        $harga = JenisSampah::findOrFail($id);
 
-        $request->validate([
-            'harga_per_kg' => 'sometimes|numeric|min:0',
-            'status'       => 'sometimes|in:aktif,nonaktif',
+        $data = $request->validate([
+            'nama'       => 'sometimes|string|max:255',
+            'kategori'   => 'sometimes|string|max:100',
+            'satuan'     => 'sometimes|in:kg,liter',
+            'harga_beli' => 'sometimes|integer|min:0',
+            'harga_jual' => 'nullable|integer|min:0',
+            'aktif'      => 'sometimes|boolean',
         ]);
 
-        $harga->update($request->only('jenis_sampah', 'harga_per_kg', 'status'));
+        $oldBuy = (int) $harga->harga_beli;
+        $oldSell = $harga->harga_jual !== null ? (int) $harga->harga_jual : null;
+
+        $harga->update($data);
+
+        AdminSyncService::logPriceChange(
+            adminId: (int) $request->user()->id,
+            record: $harga->fresh(),
+            oldBuy: $oldBuy,
+            oldSell: $oldSell,
+            isCreate: false
+        );
 
         return response()->json([
             'status'  => true,
-            'message' => 'Informasi harga sampah berhasil diperbarui.'
+            'message' => 'Informasi harga sampah berhasil diperbarui.',
+            'data'    => $harga,
         ]);
     }
 
     /**
      * Menonaktifkan jenis sampah agar tidak bisa dipilih saat transaksi.
      */
-    public function destroy($id): JsonResponse
+    public function destroy(Request $request, $id): JsonResponse
     {
-        $harga = HargaSampah::findOrFail($id);
-        $harga->update(['status' => 'nonaktif']);
+        $harga = JenisSampah::findOrFail($id);
+        $harga->update(['aktif' => false]);
+
+        AdminSyncService::logActivity(
+            adminId: (int) $request->user()->id,
+            jenis: 'delete',
+            deskripsi: "Menonaktifkan jenis sampah {$harga->nama}",
+            modul: 'harga_sampah',
+            dataId: $harga->id
+        );
 
         return response()->json([
             'status'  => true,
-            'message' => 'Jenis sampah tersebut telah dinonaktifkan.'
+            'message' => 'Jenis sampah tersebut telah dinonaktifkan.',
         ]);
     }
 }

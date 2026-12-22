@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Pengumuman;
+use App\Services\AdminSyncService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -34,6 +35,23 @@ class PengumumanController extends Controller
         $data['id_pengguna'] = $request->user()->id;
         $pengumuman = Pengumuman::create($data);
 
+        AdminSyncService::logActivity(
+            adminId: (int) $request->user()->id,
+            jenis: 'create',
+            deskripsi: "Membuat pengumuman: {$pengumuman->judul}",
+            modul: 'pengumuman',
+            dataId: $pengumuman->id
+        );
+
+        if ($pengumuman->status === 'published') {
+            AdminSyncService::notifyActiveNasabah(
+                tipe: 'pengumuman',
+                judul: 'Pengumuman: ' . $pengumuman->judul,
+                isi: strip_tags((string) $pengumuman->isi),
+                data: ['pengumuman_id' => $pengumuman->id]
+            );
+        }
+
         return response()->json([
             'status' => true,
             'message' => 'Pengumuman berhasil dibuat',
@@ -48,7 +66,25 @@ class PengumumanController extends Controller
 
     public function update(Request $request, Pengumuman $pengumuman)
     {
+        $wasPublished = $pengumuman->status === 'published';
         $pengumuman->update($this->validatedData($request, $pengumuman));
+
+        AdminSyncService::logActivity(
+            adminId: (int) $request->user()->id,
+            jenis: 'update',
+            deskripsi: "Memperbarui pengumuman: {$pengumuman->judul}",
+            modul: 'pengumuman',
+            dataId: $pengumuman->id
+        );
+
+        if (! $wasPublished && $pengumuman->status === 'published') {
+            AdminSyncService::notifyActiveNasabah(
+                tipe: 'pengumuman',
+                judul: 'Pengumuman: ' . $pengumuman->judul,
+                isi: strip_tags((string) $pengumuman->isi),
+                data: ['pengumuman_id' => $pengumuman->id]
+            );
+        }
 
         return response()->json([
             'status' => true,

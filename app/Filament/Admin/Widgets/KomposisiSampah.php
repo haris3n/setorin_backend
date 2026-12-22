@@ -14,12 +14,12 @@ class KomposisiSampah extends Widget
 
     protected function getViewData(): array
     {
-        $rows = DB::table('detail_transaksi_sampah as d')
-            ->join('transaksi_penyetoran as t', 't.id', '=', 'd.id_transaksi')
-            ->join('harga_sampah as h', 'h.id', '=', 'd.id_harga_sampah')
-            ->where('t.status', 'selesai')
-            ->selectRaw('h.jenis_sampah as jenis, SUM(d.berat_kg) as berat')
-            ->groupBy('h.jenis_sampah')
+        $rows = DB::table('setoran_detail as d')
+            ->join('setoran as s', 's.id', '=', 'd.setoran_id')
+            ->where('s.status', 'SELESAI')
+            ->where('d.satuan', 'kg')
+            ->selectRaw('d.nama_jenis as jenis, SUM(d.jumlah) as berat')
+            ->groupBy('d.nama_jenis')
             ->orderByDesc('berat')
             ->limit(5)
             ->get();

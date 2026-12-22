@@ -3,6 +3,7 @@ namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\KontenEdukasi;
+use App\Services\AdminSyncService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 
@@ -60,6 +61,23 @@ class KontenEdukasiController extends Controller
             'status'        => $request->status ?? 'draft',
         ]);
 
+        AdminSyncService::logActivity(
+            adminId: (int) $request->user()->id,
+            jenis: 'create',
+            deskripsi: "Membuat konten edukasi: {$konten->judul}",
+            modul: 'edukasi',
+            dataId: $konten->id
+        );
+
+        if ($konten->status === 'published') {
+            AdminSyncService::notifyActiveNasabah(
+                tipe: 'edukasi',
+                judul: 'Artikel Edukasi Baru',
+                isi: $konten->judul,
+                data: ['edukasi_id' => $konten->id]
+            );
+        }
+
         return response()->json([
             'status'  => true,
             'message' => 'Konten edukasi berhasil dibuat',
@@ -86,13 +104,32 @@ class KontenEdukasiController extends Controller
     }
 
     // PUT /api/admin/konten-edukasi/{id}/publish
-    public function publish($id)
+    public function publish(Request $request, $id)
     {
         $konten = KontenEdukasi::findOrFail($id);
+        $wasPublished = $konten->status === 'published';
+
         $konten->update([
             'status'        => 'published',
             'tgl_publikasi' => now()->toDateString(),
         ]);
+
+        AdminSyncService::logActivity(
+            adminId: (int) $request->user()->id,
+            jenis: 'update',
+            deskripsi: "Mempublikasikan konten edukasi: {$konten->judul}",
+            modul: 'edukasi',
+            dataId: $konten->id
+        );
+
+        if (! $wasPublished) {
+            AdminSyncService::notifyActiveNasabah(
+                tipe: 'edukasi',
+                judul: 'Artikel Edukasi Baru',
+                isi: $konten->judul,
+                data: ['edukasi_id' => $konten->id]
+            );
+        }
 
         return response()->json(['status' => true, 'message' => 'Konten berhasil dipublikasikan']);
     }

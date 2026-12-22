@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\{Notifikasi, KontenEdukasi};
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class ProfilController extends Controller
 {
@@ -40,18 +42,23 @@ class ProfilController extends Controller
     {
         $user = $request->user();
 
-        $request->validate([
+        $validated = $request->validate([
             'nama'       => 'sometimes|string|max:255',
-            'no_telepon' => 'sometimes|string|unique:pengguna,no_telepon,' . $user->id,
+            'no_telepon' => 'sometimes|string|max:30|unique:users,no_telepon,' . $user->id,
             'alamat'     => 'sometimes|string',
         ]);
 
-        $user->update($request->only('nama', 'no_telepon', 'alamat'));
+        $payload = $validated;
+        if (array_key_exists('no_telepon', $validated)) {
+            $payload['no_hp'] = $validated['no_telepon'];
+        }
+
+        $user->update($payload);
 
         return response()->json([
             'status'  => true,
             'message' => 'Profil berhasil diperbarui.',
-            'data'    => $user->only('nama', 'no_telepon', 'alamat')
+            'data'    => $user->only('nama', 'no_telepon', 'no_hp', 'alamat'),
         ]);
     }
 
@@ -61,20 +68,54 @@ class ProfilController extends Controller
      */
     public function notifikasi(Request $request): JsonResponse
     {
-        $userId = $request->user()->id;
+        $userId = (int) $request->user()->id;
 
-        $notifications = Notifikasi::where('id_pengguna', $userId)
+        $query = Notifikasi::query()->where(function ($q) use ($userId) {
+            if (Schema::hasColumn('notifikasi', 'user_id')) {
+                $q->where('user_id', $userId);
+                if (Schema::hasColumn('notifikasi', 'id_pengguna')) {
+                    $q->orWhere('id_pengguna', $userId);
+                }
+            } else {
+                $q->where('id_pengguna', $userId);
+            }
+        });
+
+        $notifications = (clone $query)
             ->orderByDesc('created_at')
             ->paginate(15);
 
+        $notifications->getCollection()->transform(function ($item) {
+            $item->pesan = $item->isi ?? $item->pesan;
+            $item->status_notifikasi = ! empty($item->dibaca_at)
+                ? 'dibaca'
+                : ($item->status_notifikasi ?? 'belum_dibaca');
+
+            return $item;
+        });
+
         // Tandai yang belum dibaca secara otomatis saat halaman dibuka
-        Notifikasi::where('id_pengguna', $userId)
-            ->where('status_notifikasi', 'belum_dibaca')
-            ->update(['status_notifikasi' => 'dibaca']);
+        $markRead = [];
+        if (Schema::hasColumn('notifikasi', 'status_notifikasi')) {
+            $markRead['status_notifikasi'] = 'dibaca';
+        }
+        if (Schema::hasColumn('notifikasi', 'dibaca_at')) {
+            $markRead['dibaca_at'] = now();
+        }
+        if (! empty($markRead)) {
+            (clone $query)->where(function ($q) {
+                if (Schema::hasColumn('notifikasi', 'dibaca_at')) {
+                    $q->whereNull('dibaca_at');
+                }
+                if (Schema::hasColumn('notifikasi', 'status_notifikasi')) {
+                    $q->orWhere('status_notifikasi', 'belum_dibaca');
+                }
+            })->update($markRead);
+        }
 
         return response()->json([
             'status' => true,
-            'data'   => $notifications
+            'data'   => $notifications,
         ]);
     }
 
@@ -88,9 +129,28 @@ class ProfilController extends Controller
             ->orderByDesc('tgl_publikasi')
             ->paginate(10);
 
+        if ($konten->isEmpty() && Schema::hasTable('edukasi')) {
+            $edukasiP3 = DB::table('edukasi')
+                ->whereIn('status', ['terbit', 'published'])
+                ->orderByDesc('terbit_at')
+                ->orderByDesc('id')
+                ->paginate(10);
+
+            $edukasiP3->getCollection()->transform(function ($item) {
+                $item->tgl_publikasi = $item->terbit_at ?? $item->created_at;
+
+                return $item;
+            });
+
+            return response()->json([
+                'status' => true,
+                'data'   => $edukasiP3,
+            ]);
+        }
+
         return response()->json([
             'status' => true,
-            'data'   => $konten
+            'data'   => $konten,
         ]);
     }
 }
