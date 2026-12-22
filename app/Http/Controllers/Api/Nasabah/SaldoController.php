@@ -62,6 +62,7 @@ class SaldoController extends Controller
                 ],
                 'saldo_tersedia'    => $tersedia,
                 'saldo_ditahan'     => $ditahan,
+                'saldo_tertahan'    => $ditahan,
                 'has_pin'           => filled($request->user()->pin_hash),
                 'total_koin'        => $totalKoin,
                 'riwayat_penarikan' => $riwayatPenarikan,

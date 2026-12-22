@@ -3,7 +3,7 @@
 namespace App\Filament\Admin\Resources;
 
 use App\Filament\Admin\Resources\PenarikanSaldoResource\Pages;
-use App\Models\PenarikanSaldo;
+use App\Models\TukarSaldo;
 use App\Services\PenarikanSaldoService;
 use Filament\Forms;
 use Filament\Forms\Form;
@@ -15,9 +15,11 @@ class PenarikanSaldoResource extends Resource
 {
     protected static bool $shouldRegisterNavigation = false;
 
-    protected static ?string $model = PenarikanSaldo::class;
+    protected static ?string $model = TukarSaldo::class;
 
-    protected static ?string $pluralModelLabel = 'Penarikan Saldo';
+    protected static ?string $pluralModelLabel = 'Persetujuan Tukar Saldo';
+
+    protected static ?string $modelLabel = 'Tukar Saldo';
 
     public static function form(Form $form): Form
     {
@@ -28,31 +30,40 @@ class PenarikanSaldoResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\TextColumn::make('pengguna.nama')->label('Nasabah')->searchable(),
-                Tables\Columns\TextColumn::make('pengguna.no_telepon')->label('No. HP'),
-                Tables\Columns\TextColumn::make('jumlah_tarik')->money('IDR')->label('Jumlah')->sortable(),
-                Tables\Columns\TextColumn::make('metode_bayar')->label('Metode'),
-                Tables\Columns\TextColumn::make('no_rekening')->label('No. Rekening'),
+                Tables\Columns\TextColumn::make('kode')->label('Kode')->searchable(),
+                Tables\Columns\TextColumn::make('nasabah.nama')->label('Nasabah')->searchable(),
+                Tables\Columns\TextColumn::make('nasabah.no_hp')->label('No. HP'),
+                Tables\Columns\TextColumn::make('nominal')->money('IDR')->label('Nominal')->sortable(),
+                Tables\Columns\TextColumn::make('nama_tujuan')->label('Tujuan'),
+                Tables\Columns\TextColumn::make('nomor_tujuan')->label('No. Rekening / E-Wallet'),
                 Tables\Columns\TextColumn::make('alasan_penolakan')->label('Alasan Penolakan')->wrap(),
                 Tables\Columns\TextColumn::make('status')->badge()
                     ->color(fn (string $state): string => match ($state) {
-                        'pending' => 'warning', 'disetujui' => 'success', 'ditolak' => 'danger', default => 'gray',
+                        'MENUNGGU', 'DIPROSES' => 'warning',
+                        'BERHASIL' => 'success',
+                        'DITOLAK', 'GAGAL' => 'danger',
+                        default => 'gray',
                     }),
-                Tables\Columns\TextColumn::make('tgl_penarikan')->dateTime('d M Y H:i')->label('Tanggal'),
+                Tables\Columns\TextColumn::make('created_at')->dateTime('d M Y H:i')->label('Tanggal'),
             ])
             ->filters([
                 Tables\Filters\SelectFilter::make('status')
-                    ->options(['pending' => 'Pending', 'disetujui' => 'Disetujui', 'ditolak' => 'Ditolak']),
+                    ->options([
+                        'MENUNGGU' => 'Menunggu',
+                        'DIPROSES' => 'Diproses',
+                        'BERHASIL' => 'Berhasil',
+                        'DITOLAK' => 'Ditolak',
+                    ]),
             ])
-            ->defaultSort('tgl_penarikan', 'desc')
+            ->defaultSort('id', 'desc')
             ->actions([
                 Tables\Actions\Action::make('setujui')->label('Setujui')
                     ->color('success')->icon('heroicon-o-check-circle')->requiresConfirmation()
-                    ->visible(fn ($record) => $record->status === 'pending')
+                    ->visible(fn ($record) => in_array($record->status, ['MENUNGGU', 'DIPROSES'], true))
                     ->action(fn ($record) => app(PenarikanSaldoService::class)->setujui((int) $record->getKey())),
                 Tables\Actions\Action::make('tolak')->label('Tolak')
                     ->color('danger')->icon('heroicon-o-x-circle')->requiresConfirmation()
-                    ->visible(fn ($record) => $record->status === 'pending')
+                    ->visible(fn ($record) => in_array($record->status, ['MENUNGGU', 'DIPROSES'], true))
                     ->form([
                         Forms\Components\Textarea::make('alasan')
                             ->label('Alasan penolakan')
@@ -61,32 +72,6 @@ class PenarikanSaldoResource extends Resource
                     ])
                     ->action(fn ($record, array $data) => app(PenarikanSaldoService::class)
                         ->tolak((int) $record->getKey(), $data['alasan'])),
-                Tables\Actions\Action::make('struk_58mm')
-                    ->label('Struk 58mm')
-                    ->icon('heroicon-o-printer')
-                    ->visible(fn (PenarikanSaldo $record): bool => $record->status === 'disetujui')
-                    ->url(fn (PenarikanSaldo $record): string => route('admin.receipts.withdrawal.thermal', [
-                        'withdrawal' => $record,
-                        'width' => 58,
-                    ]))
-                    ->openUrlInNewTab(),
-                Tables\Actions\Action::make('struk_80mm')
-                    ->label('Struk 80mm')
-                    ->icon('heroicon-o-printer')
-                    ->visible(fn (PenarikanSaldo $record): bool => $record->status === 'disetujui')
-                    ->url(fn (PenarikanSaldo $record): string => route('admin.receipts.withdrawal.thermal', [
-                        'withdrawal' => $record,
-                        'width' => 80,
-                    ]))
-                    ->openUrlInNewTab(),
-                Tables\Actions\Action::make('nota_pdf')
-                    ->label('Nota Besar (PDF)')
-                    ->icon('heroicon-o-document-arrow-down')
-                    ->visible(fn (PenarikanSaldo $record): bool => $record->status === 'disetujui')
-                    ->url(fn (PenarikanSaldo $record): string => route('admin.receipts.withdrawal.pdf', [
-                        'withdrawal' => $record,
-                    ]))
-                    ->openUrlInNewTab(),
             ]);
     }
 
